@@ -215,15 +215,17 @@ export default function App() {
   const activeNav = NAV_ITEMS.find((n) => n.id === activeModule) ?? NAV_ITEMS[0];
 
   const SidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-[#E2E8F0]">
-      <div className="h-14 px-5 flex items-center gap-2.5 border-b border-[#E2E8F0] shrink-0">
-        <Scale className="w-5 h-5 text-[#1E3A8A] shrink-0" />
-        <span className="text-base font-bold tracking-tight text-[#0F172A] whitespace-nowrap">
+    <div className="flex flex-col h-full bg-[#F0EEE6] border-r border-[#E5E2D7]">
+      <div className="h-16 px-5 flex items-center gap-2.5 border-b border-[#E5E2D7] shrink-0">
+        <div className="w-7 h-7 rounded-lg bg-[#C25E3C] text-[#FAF9F5] flex items-center justify-center shrink-0">
+          <Scale className="w-4 h-4" />
+        </div>
+        <span className="font-editorial text-[17px] font-semibold text-[#141413] whitespace-nowrap">
           法盾 LexGuard
         </span>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeModule === item.id;
@@ -235,35 +237,37 @@ export default function App() {
                 setActiveModule(item.id);
                 setMobileMenuOpen(false);
               }}
-              className={`w-full text-left px-3 py-2.5 rounded-md flex items-start gap-2.5 transition-colors cursor-pointer ${
+              className={`w-full text-left px-3 py-2.5 rounded-lg flex items-start gap-2.5 transition-colors duration-150 cursor-pointer border ${
                 active
-                  ? 'bg-[#EFF6FF] text-[#1E3A8A]'
-                  : 'text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+                  ? 'bg-[#FAF9F5] border-[#E5E2D7] text-[#141413]'
+                  : 'border-transparent text-[#3D3D3A] hover:bg-[#EAE6DA]/70 hover:text-[#141413]'
               }`}
             >
               <Icon
                 className={`w-4 h-4 mt-0.5 shrink-0 ${
-                  active ? 'text-[#1E3A8A]' : 'text-[#64748B]'
+                  active ? 'text-[#C25E3C]' : 'text-[#5E5C55]'
                 }`}
               />
               <div className="min-w-0">
-                <div className="text-xs font-semibold truncate">{item.label}</div>
-                <div className="text-[11px] text-[#64748B] truncate mt-0.5">{item.sublabel}</div>
+                <div className={`text-[13px] truncate ${active ? 'font-semibold' : 'font-medium'}`}>
+                  {item.label}
+                </div>
+                <div className="text-[11px] text-[#5E5C55] truncate mt-0.5">{item.sublabel}</div>
               </div>
             </button>
           );
         })}
       </nav>
 
-      <div className="p-4 border-t border-[#E2E8F0] text-[11px] text-[#64748B] space-y-1">
-        <div className="font-medium text-[#334155]">法盾智能法务引擎</div>
+      <div className="px-5 py-4 border-t border-[#E5E2D7] text-[11px] text-[#5E5C55] space-y-1">
+        <div className="font-medium text-[#3D3D3A]">法盾智能法务引擎</div>
         <div>合同合规审查 · 法条精准溯源</div>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] text-[#0F172A]">
+    <div className="min-h-screen flex bg-[#F5F4ED] text-[#141413]">
       {/* Desktop Left Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {SidebarContent}
@@ -272,7 +276,7 @@ export default function App() {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#0F172A]/40 lg:hidden"
+          className="fixed inset-0 z-50 bg-[#141413]/40 backdrop-blur-[2px] lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
         >
           <div className="w-64 h-full" onClick={(e) => e.stopPropagation()}>
@@ -283,21 +287,23 @@ export default function App() {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Single-Row Top Bar (Breadcrumb Contract) */}
-        <header className="h-14 bg-white border-b border-[#E2E8F0] px-4 lg:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+        {/* Single-Row Top Bar */}
+        <header className="h-16 bg-[#FAF9F5]/95 backdrop-blur-xs border-b border-[#E5E2D7] px-5 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-1.5 text-[#475569] hover:text-[#0F172A] cursor-pointer"
+              className="lg:hidden p-1.5 text-[#5E5C55] hover:text-[#141413] cursor-pointer"
               aria-label="打开导航菜单"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-2 text-sm min-w-0">
-              <span className="text-[#64748B] whitespace-nowrap hidden sm:inline">法盾工作台</span>
-              <span className="text-[#CBD5E1] hidden sm:inline">/</span>
-              <span className="font-semibold text-[#0F172A] truncate">{activeNav.label}</span>
+              <span className="text-[#5E5C55] whitespace-nowrap hidden sm:inline">法盾工作台</span>
+              <span className="text-[#D4D0C3] hidden sm:inline">/</span>
+              <span className="font-editorial text-[15px] font-semibold text-[#141413] truncate">
+                {activeNav.label}
+              </span>
             </div>
           </div>
 
@@ -307,7 +313,7 @@ export default function App() {
                 aria-label="切换当前审查合同"
                 value={activeContractId ?? ''}
                 onChange={(e) => void handleSelectContract(Number(e.target.value))}
-                className="max-w-[200px] sm:max-w-[260px] px-2.5 py-1.5 text-xs bg-[#F8FAFC] border border-[#CBD5E1] rounded-md text-[#0F172A] focus:outline-none focus:border-[#1E3A8A] truncate"
+                className="max-w-[200px] sm:max-w-[280px] px-3 py-1.5 text-xs bg-[#FFFFFF] border border-[#D4D0C3] rounded-lg text-[#141413] focus:outline-none focus:border-[#C25E3C] truncate"
               >
                 {contracts.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -319,7 +325,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setNewContractOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#1D4ED8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#FAF9F5] bg-[#141413] rounded-lg hover:bg-[#2B2B28] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               新建合同
@@ -328,9 +334,9 @@ export default function App() {
         </header>
 
         {/* Main Workspace Viewport */}
-        <main className="flex-1 p-4 lg:p-6 max-w-[1360px] w-full mx-auto">
+        <main className="flex-1 px-5 py-6 lg:px-8 lg:py-7 max-w-[1320px] w-full mx-auto">
           {globalError && (
-            <div className="mb-5 p-3.5 text-xs text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-md">
+            <div className="mb-6 p-4 text-xs text-[#B42318] bg-[#FBF1F0] border border-[#ECC8C4] rounded-xl">
               {globalError}
             </div>
           )}
@@ -385,47 +391,50 @@ export default function App() {
       {/* New Contract Import Modal */}
       {newContractOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#0F172A]/40 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#141413]/45 backdrop-blur-[2px] flex items-center justify-center p-4"
           onClick={() => setNewContractOpen(false)}
         >
           <div
-            className="bg-white border border-[#E2E8F0] rounded-lg max-w-2xl w-full p-6 space-y-4"
+            className="bg-[#FAF9F5] border border-[#E5E2D7] rounded-xl max-w-2xl w-full p-6 space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
+            <div className="flex items-start justify-between pb-4 border-b border-[#E5E2D7]">
               <div>
-                <h2 className="text-base font-semibold text-[#0F172A]">导入新待审中文合同</h2>
-                <p className="text-xs text-[#64748B] mt-0.5">
+                <h2 className="font-editorial text-lg font-semibold text-[#141413]">
+                  导入新待审中文合同
+                </h2>
+                <p className="text-xs text-[#5E5C55] mt-1">
                   支持直接粘贴正文，或上传本地 Word（.docx）、PDF（.pdf）、TXT 与 Markdown 文件自动提取文本（上限 10MB）。
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setNewContractOpen(false)}
-                className="p-1 text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                className="p-1.5 text-[#5E5C55] hover:text-[#141413] rounded-lg hover:bg-[#EFECE3] cursor-pointer"
+                aria-label="关闭弹窗"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleCreateContract} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#334155] mb-1">合同标题</label>
+                  <label className="block text-xs font-medium text-[#3D3D3A] mb-1.5">合同标题</label>
                   <input
                     required
                     value={newTitle}
                     onChange={(e) => setNewTitle(e.target.value)}
                     placeholder="如：商铺租赁合同（待审版）"
-                    className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-md focus:outline-none focus:border-[#1E3A8A]"
+                    className="w-full px-3.5 py-2 text-sm bg-[#FFFFFF] border border-[#D4D0C3] rounded-lg text-[#141413] placeholder:text-[#87857D] focus:outline-none focus:border-[#C25E3C]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#334155] mb-1">合同类型</label>
+                  <label className="block text-xs font-medium text-[#3D3D3A] mb-1.5">合同类型</label>
                   <select
                     value={newType}
                     onChange={(e) => setNewType(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#CBD5E1] rounded-md focus:outline-none focus:border-[#1E3A8A]"
+                    className="w-full px-3.5 py-2 text-sm bg-[#FFFFFF] border border-[#D4D0C3] rounded-lg text-[#141413] focus:outline-none focus:border-[#C25E3C]"
                   >
                     <option value="房屋租赁合同">房屋租赁合同</option>
                     <option value="技术开发合同">技术开发合同</option>
@@ -438,8 +447,8 @@ export default function App() {
 
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                  <label className="text-xs font-medium text-[#334155]">合同正文文本</label>
-                  <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E3A8A] hover:underline cursor-pointer">
+                  <label className="text-xs font-medium text-[#3D3D3A]">合同正文文本</label>
+                  <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C25E3C] hover:underline cursor-pointer">
                     {parsingFile ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
@@ -456,7 +465,7 @@ export default function App() {
                   </label>
                 </div>
                 {parsedFileInfo && (
-                  <div className="mb-2 px-3 py-2 text-xs text-[#1E3A8A] bg-[#EFF6FF] border border-[#BFDBFE] rounded-md flex items-center justify-between">
+                  <div className="mb-2.5 px-3.5 py-2 text-xs text-[#C25E3C] bg-[#F6EAE3] border border-[#E6C5B4] rounded-lg flex items-center justify-between">
                     <span className="truncate">
                       已解析 {parsedFileInfo.file_type} 文档：{parsedFileInfo.filename}
                     </span>
@@ -471,28 +480,28 @@ export default function App() {
                   value={newRawText}
                   onChange={(e) => setNewRawText(e.target.value)}
                   placeholder="粘贴包含“甲方/乙方”、“第一条...第二条...”结构的完整合同正文，或点击右上角上传 DOCX / PDF 文件自动提取..."
-                  className="w-full p-3 text-sm legal-prose border border-[#CBD5E1] rounded-md focus:outline-none focus:border-[#1E3A8A]"
+                  className="w-full p-3.5 text-sm legal-prose bg-[#FFFFFF] border border-[#D4D0C3] rounded-lg text-[#141413] placeholder:text-[#87857D] focus:outline-none focus:border-[#C25E3C]"
                 />
               </div>
 
               {createError && (
-                <div className="p-2.5 text-xs text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-md">
+                <div className="p-3 text-xs text-[#B42318] bg-[#FBF1F0] border border-[#ECC8C4] rounded-lg">
                   {createError}
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex justify-end gap-2.5 pt-3 border-t border-[#E5E2D7]">
                 <button
                   type="button"
                   onClick={() => setNewContractOpen(false)}
-                  className="px-4 py-2 text-xs font-medium text-[#475569] border border-[#CBD5E1] rounded-md hover:bg-[#F8FAFC] cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-[#3D3D3A] bg-[#FAF9F5] border border-[#D4D0C3] rounded-lg hover:bg-[#EFECE3] transition-colors cursor-pointer"
                 >
                   取消
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="px-4 py-2 text-xs font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-[#FAF9F5] bg-[#C25E3C] rounded-lg hover:bg-[#AD4F30] disabled:opacity-50 transition-colors cursor-pointer"
                 >
                   {creating ? '正在保存...' : '导入并切换审查'}
                 </button>

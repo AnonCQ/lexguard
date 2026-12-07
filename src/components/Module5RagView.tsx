@@ -21,9 +21,9 @@ interface Module5RagViewProps {
 }
 
 const RISK_LABEL: Record<RiskLevel, { text: string; color: string }> = {
-  HIGH: { text: '高风险', color: 'text-[#DC2626]' },
-  MEDIUM: { text: '中风险', color: 'text-[#D97706]' },
-  LOW: { text: '合规/低风险', color: 'text-[#16A34A]' },
+  HIGH: { text: '高风险', color: 'text-[#B42318]' },
+  MEDIUM: { text: '中风险', color: 'text-[#9A5B13]' },
+  LOW: { text: '合规/低风险', color: 'text-[#2E6A46]' },
 };
 
 export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProps) {
@@ -208,20 +208,20 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
   const lawLookup = new Map((activeReport?.cited_laws ?? []).map((l) => [l.code, l]));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-[#FAF9F5] border border-[#E5E2D7] rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="text-xs text-[#64748B]">检索增强生成（RAG）合规审查与报告归档</div>
-          <h1 className="text-lg font-semibold text-[#0F172A] mt-0.5">
+          <div className="text-xs font-medium text-[#C25E3C]">检索增强生成（RAG）合规审查与报告归档</div>
+          <h1 className="font-editorial text-xl font-medium text-[#141413] mt-1">
             智能审查报告与条款公平改写
           </h1>
-          <p className="text-xs text-[#475569] mt-1">
+          <p className="text-xs text-[#3D3D3A] mt-1.5 leading-relaxed">
             聚合条款解析、法律要素、企业内控红线与检索法条，生成带强制溯源依据的审查报告，支持历史版本回溯与 Word（.docx）/ Markdown 导出。
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-[#F1F5F9] rounded-md shrink-0 self-start">
+        <div className="flex items-center gap-1 p-1 bg-[#EFECE3] border border-[#E5E2D7] rounded-lg shrink-0 self-start">
           {(
             [
               ['report', 'RAG 审查报告与归档'],
@@ -233,10 +233,10 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
               key={key}
               type="button"
               onClick={() => setSubTab(key)}
-              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 subTab === key
-                  ? 'bg-white text-[#0F172A] shadow-xs'
-                  : 'text-[#475569] hover:text-[#0F172A]'
+                  ? 'bg-[#FAF9F5] text-[#141413] border border-[#E5E2D7]'
+                  : 'text-[#5E5C55] hover:text-[#141413] border border-transparent'
               }`}
             >
               {label}
@@ -247,29 +247,29 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
 
       {/* TAB 1: Structured RAG Contract Review Report + Version Archive */}
       {subTab === 'report' && (
-        <div className="space-y-5">
+        <div className="space-y-6">
           {/* Generation & Export Controls */}
-          <div className="bg-white border border-[#E2E8F0] rounded-lg p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div className="bg-[#FAF9F5] border border-[#E5E2D7] rounded-xl p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-4">
               <div>
-                <label className="block text-xs font-medium text-[#334155] mb-1">审查范围</label>
+                <label className="block text-xs font-medium text-[#3D3D3A] mb-1.5">审查范围</label>
                 <select
                   value={focusLevel}
                   onChange={(e) => setFocusLevel(e.target.value as 'risk_only' | 'all')}
-                  className="px-3 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md"
+                  className="px-3 py-2 text-xs bg-[#FFFFFF] border border-[#D4D0C3] rounded-lg text-[#141413] focus:outline-none focus:border-[#C25E3C]"
                 >
                   <option value="risk_only">聚焦高/中风险与红线条款（推荐）</option>
                   <option value="all">全量逐条深度审查</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#334155] mb-1">
+                <label className="block text-xs font-medium text-[#3D3D3A] mb-1.5">
                   每条款召回法条数（Top-{topLawsPerClause}）
                 </label>
                 <select
                   value={topLawsPerClause}
                   onChange={(e) => setTopLawsPerClause(Number(e.target.value))}
-                  className="px-3 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md"
+                  className="px-3 py-2 text-xs bg-[#FFFFFF] border border-[#D4D0C3] rounded-lg text-[#141413] focus:outline-none focus:border-[#C25E3C]"
                 >
                   <option value={2}>Top-2 关联法条</option>
                   <option value={3}>Top-3 关联法条</option>
@@ -278,22 +278,22 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               {activeReport?.id && (
                 <>
                   <button
                     type="button"
                     disabled={exportingDocx}
                     onClick={() => void handleExportDocx()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#1E3A8A] bg-[#EFF6FF] border border-[#BFDBFE] rounded-md hover:bg-[#DBEAFE] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#141413] bg-[#EFECE3] border border-[#D4D0C3] rounded-lg hover:bg-[#E5E1D5] disabled:opacity-50 whitespace-nowrap cursor-pointer"
                   >
-                    <FileText className="w-3.5 h-3.5" />
+                    <FileText className="w-3.5 h-3.5 text-[#C25E3C]" />
                     {exportingDocx ? '正在生成 Word...' : '导出 Word (.docx)'}
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleExportMarkdown()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#334155] bg-white border border-[#CBD5E1] rounded-md hover:bg-[#F8FAFC] whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#3D3D3A] bg-[#FFFFFF] border border-[#D4D0C3] rounded-lg hover:bg-[#EFECE3] whitespace-nowrap cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     导出 Markdown
@@ -304,9 +304,9 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
                 type="button"
                 disabled={generating || !detail}
                 onClick={handleGenerateReport}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#1D4ED8] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#FAF9F5] bg-[#C25E3C] rounded-lg hover:bg-[#AD4F30] disabled:opacity-50 whitespace-nowrap cursor-pointer"
               >
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-3.5 h-3.5" />
                 {generating ? '正在聚合检索法条并生成报告...' : '生成新版本审查报告'}
               </button>
             </div>
@@ -314,9 +314,9 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
 
           {/* Historical Review Report Version Switcher */}
           {reports.length > 0 && (
-            <div className="bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#334155] shrink-0">
-                <History className="w-3.5 h-3.5 text-[#1E3A8A]" />
+            <div className="bg-[#FAF9F5] border border-[#E5E2D7] rounded-xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#3D3D3A] shrink-0">
+                <History className="w-3.5 h-3.5 text-[#C25E3C]" />
                 <span>历史审查报告归档（共 {reports.length} 版）</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -326,10 +326,10 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
                   return (
                     <div
                       key={rep.id ?? idx}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs transition-colors ${
                         selected
-                          ? 'bg-[#EFF6FF] border-[#93C5FD] text-[#1E3A8A]'
-                          : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#475569] hover:bg-white'
+                          ? 'bg-[#F6EAE3] border-[#E6C5B4] text-[#C25E3C]'
+                          : 'bg-[#FFFFFF] border-[#E5E2D7] text-[#3D3D3A] hover:bg-[#EFECE3]'
                       }`}
                     >
                       <button
@@ -350,7 +350,7 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
                           type="button"
                           title="删除此历史版本"
                           onClick={() => void handleDeleteReport(rep.id!)}
-                          className="p-0.5 text-[#94A3B8] hover:text-[#DC2626] cursor-pointer"
+                          className="p-0.5 text-[#87857D] hover:text-[#B42318] cursor-pointer"
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>
@@ -363,46 +363,46 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
           )}
 
           {error && (
-            <div className="p-3.5 text-xs text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-md">
+            <div className="p-4 text-xs text-[#B42318] bg-[#FBF1F0] border border-[#ECC8C4] rounded-xl">
               {error}
             </div>
           )}
 
           {exportNotice && (
-            <div className="p-3 text-xs text-[#16A34A] bg-[#F0FDF4] border border-[#BBF7D0] rounded-md">
+            <div className="p-3.5 text-xs text-[#2E6A46] bg-[#F0F6F2] border border-[#C4DCCB] rounded-xl">
               {exportNotice}
             </div>
           )}
 
           {generating && (
-            <div className="bg-white border border-[#E2E8F0] rounded-lg p-6 space-y-3">
-              <div className="text-sm font-medium text-[#1E3A8A]">
+            <div className="bg-[#FAF9F5] border border-[#E5E2D7] rounded-xl p-6 space-y-3">
+              <div className="text-sm font-medium text-[#C25E3C]">
                 正在执行 RAG 审查流水线：召回法条与企业制度 → 注入风控红线命中上下文 → 生成改写建议...
               </div>
-              <div className="h-4 bg-[#F1F5F9] rounded animate-pulse w-3/4" />
-              <div className="h-24 bg-[#F1F5F9] rounded animate-pulse w-full" />
-              <div className="h-24 bg-[#F1F5F9] rounded animate-pulse w-full" />
+              <div className="h-4 bg-[#EFECE3] rounded animate-pulse w-3/4" />
+              <div className="h-24 bg-[#EFECE3] rounded-lg animate-pulse w-full" />
+              <div className="h-24 bg-[#EFECE3] rounded-lg animate-pulse w-full" />
             </div>
           )}
 
           {!generating && !activeReport && (
-            <div className="bg-white border border-[#E2E8F0] rounded-lg p-12 text-center space-y-2">
-              <div className="text-sm font-semibold text-[#0F172A]">
+            <div className="bg-[#FAF9F5] border border-[#E5E2D7] rounded-xl p-12 text-center space-y-2">
+              <div className="font-editorial text-base font-semibold text-[#141413]">
                 当前合同尚未生成 RAG 审查报告
               </div>
-              <p className="text-xs text-[#64748B] max-w-md mx-auto">
+              <p className="text-xs text-[#5E5C55] max-w-md mx-auto leading-relaxed">
                 建议先在工作台一键预审当前合同，完成条款解析、要素核验与风险评级，再点击上方“生成新版本审查报告”获取带法条溯源的修改方案。
               </p>
             </div>
           )}
 
           {!generating && activeReport && (
-            <div className="space-y-5">
+            <div className="space-y-6">
               {/* Executive Summary */}
-              <div className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
-                  <div className="flex items-center gap-3">
-                    <span className="text-base font-semibold text-[#0F172A]">
+              <div className="bg-[#FAF9F5] border border-[#E5E2D7] rounded-xl p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#E5E2D7]">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-editorial text-lg font-semibold text-[#141413]">
                       合同总体合规评估摘要
                     </span>
                     <span
@@ -411,25 +411,25 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
                       总体评级：{RISK_LABEL[activeReport.overall_risk].text}
                     </span>
                     {detail?.risk_index_breakdown && (
-                      <span className="text-xs font-mono tabular-nums text-[#475569]">
+                      <span className="text-xs font-mono tabular-nums text-[#5E5C55]">
                         · 综合风险指数 {detail.risk_index_breakdown.score}/100
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-[#64748B] font-mono tabular-nums">
+                  <div className="text-xs text-[#5E5C55] font-mono tabular-nums">
                     模型：{activeReport.model_name} · 溯源法条 {activeReport.cited_laws.length} 条 ·{' '}
                     {activeReport.created_at}
                   </div>
                 </div>
-                <p className="text-sm text-[#334155] leading-relaxed">
+                <p className="text-sm text-[#3D3D3A] leading-relaxed">
                   {activeReport.executive_summary}
                 </p>
 
                 {/* Cited Laws Quick Trace Row */}
                 {activeReport.cited_laws.length > 0 && (
-                  <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
-                    <span className="text-[#64748B] inline-flex items-center gap-1">
-                      <BookOpen className="w-3.5 h-3.5" />
+                  <div className="pt-4 border-t border-[#E5E2D7] flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+                    <span className="text-[#5E5C55] inline-flex items-center gap-1.5">
+                      <BookOpen className="w-3.5 h-3.5 text-[#C25E3C]" />
                       本报告核验溯源依据（点击查看原文）：
                     </span>
                     {activeReport.cited_laws.map((law) => (
@@ -437,7 +437,7 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
                         key={law.code}
                         type="button"
                         onClick={() => setActiveLawModal(law)}
-                        className="font-mono text-[#1E3A8A] hover:underline cursor-pointer"
+                        className="font-mono text-[#C25E3C] hover:underline cursor-pointer"
                       >
                         [{law.code}]
                       </button>
@@ -451,17 +451,17 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
                 {activeReport.findings.map((finding, idx) => (
                   <div
                     key={`${finding.clause_index}-${idx}`}
-                    className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-4"
+                    className="bg-[#FAF9F5] border border-[#E5E2D7] rounded-xl p-6 space-y-4"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-[#E5E2D7]">
                       <div className="flex flex-wrap items-center gap-2 text-sm">
-                        <span className="font-mono text-xs text-[#64748B]">
+                        <span className="font-mono text-xs text-[#5E5C55]">
                           条款 #{finding.clause_index}
                         </span>
-                        <span className="font-semibold text-[#0F172A]">
+                        <span className="font-editorial font-semibold text-[#141413]">
                           {finding.clause_heading}
                         </span>
-                        <span aria-hidden="true" className="text-[#CBD5E1]">
+                        <span aria-hidden="true" className="text-[#87857D]">
                           ·
                         </span>
                         <span
@@ -479,7 +479,7 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
                               key={code}
                               type="button"
                               onClick={() => lawObj && setActiveLawModal(lawObj)}
-                              className="font-mono text-[#1E3A8A] hover:underline cursor-pointer"
+                              className="font-mono text-[#C25E3C] hover:underline cursor-pointer"
                             >
                               [{code}]
                             </button>
@@ -488,33 +488,33 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
                       </div>
                     </div>
 
-                    <div className="text-sm text-[#334155] leading-relaxed">
-                      <span className="font-semibold text-[#0F172A]">风险解析：</span>
+                    <div className="text-sm text-[#3D3D3A] leading-relaxed">
+                      <span className="font-semibold text-[#141413]">风险解析：</span>
                       {finding.issue_analysis}
                     </div>
 
                     {/* Side-by-Side Original vs Suggested Rewrite Diff */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="border border-[#FECACA] bg-[#FEF2F2]/40 rounded-md p-4">
-                        <div className="text-xs font-semibold text-[#B91C1C] mb-1.5">
+                      <div className="border border-[#ECC8C4] bg-[#FBF1F0]/75 rounded-lg p-4">
+                        <div className="text-xs font-semibold text-[#B42318] mb-2">
                           原合同风险条款摘录
                         </div>
-                        <p className="text-xs legal-prose text-[#334155] whitespace-pre-wrap">
+                        <p className="text-xs legal-prose text-[#3D3D3A] whitespace-pre-wrap">
                           {finding.original_excerpt}
                         </p>
                       </div>
-                      <div className="border border-[#BBF7D0] bg-[#F0FDF4]/50 rounded-md p-4">
-                        <div className="text-xs font-semibold text-[#15803D] mb-1.5">
+                      <div className="border border-[#C4DCCB] bg-[#F0F6F2]/80 rounded-lg p-4">
+                        <div className="text-xs font-semibold text-[#2E6A46] mb-2">
                           推荐公平改写条款
                         </div>
-                        <p className="text-xs legal-prose text-[#0F172A] whitespace-pre-wrap">
+                        <p className="text-xs legal-prose text-[#141413] whitespace-pre-wrap">
                           {finding.suggested_rewrite}
                         </p>
                       </div>
                     </div>
 
-                    <div className="text-xs text-[#475569] bg-[#F8FAFC] border border-[#E2E8F0] rounded-md px-3.5 py-2.5">
-                      <span className="font-semibold text-[#0F172A]">商务谈判建议：</span>
+                    <div className="text-xs text-[#3D3D3A] bg-[#EFECE3]/65 border border-[#E5E2D7] rounded-lg px-4 py-3 leading-relaxed">
+                      <span className="font-semibold text-[#141413]">商务谈判建议：</span>
                       {finding.negotiation_tip}
                     </div>
                   </div>
@@ -527,24 +527,27 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
 
       {/* TAB 2: Interactive Contract-Grounded RAG Q&A */}
       {subTab === 'qa' && (
-        <div className="bg-white border border-[#E2E8F0] rounded-lg flex flex-col h-[560px]">
-          <div className="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
-              <MessageSquare className="w-4 h-4 text-[#1E3A8A]" />
+        <div className="bg-[#FAF9F5] border border-[#E5E2D7] rounded-xl flex flex-col h-[580px] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#E5E2D7] flex items-center justify-between">
+            <div className="flex items-center gap-2 font-editorial text-base font-semibold text-[#141413]">
+              <MessageSquare className="w-4 h-4 text-[#C25E3C]" />
               基于当前合同与法条知识库的 RAG 法务追问
             </div>
-            <span className="text-xs text-[#64748B]">
+            <span className="text-xs text-[#5E5C55]">
               当前上下文：{detail?.contract.title ?? '未选择'}
             </span>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          <div className="flex-1 overflow-y-auto p-6 space-y-4">
             {qaHistory.length === 0 ? (
-              <div className="py-10 text-center space-y-3">
-                <p className="text-sm text-[#475569]">
-                  针对当前合同任意细节发起法务咨询，系统将先检索关联法条与企业制度，再生成溯源回答。
+              <div className="py-12 text-center space-y-4 max-w-xl mx-auto">
+                <p className="font-editorial text-base text-[#141413]">
+                  针对当前合同任意条款细节发起深度法务追问
                 </p>
-                <div className="flex flex-wrap justify-center gap-2 text-xs">
+                <p className="text-xs text-[#5E5C55] leading-relaxed">
+                  系统将优先检索关联法律条文与企业内控制度，再结合合同原文生成带权威法条溯源的答复。
+                </p>
+                <div className="flex flex-wrap justify-center gap-2 text-xs pt-2">
                   {[
                     '这份合同里押金和违约金条款有哪些违反民法典或企业制度红线的地方？',
                     '如果对方坚持不改管辖法院，我签了会有什么维权风险？',
@@ -554,7 +557,7 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
                       key={prompt}
                       type="button"
                       onClick={() => setQaInput(prompt)}
-                      className="px-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-[#1E3A8A] hover:bg-[#EFF6FF] cursor-pointer"
+                      className="px-3.5 py-2 bg-[#FFFFFF] border border-[#E5E2D7] rounded-lg text-[#3D3D3A] hover:border-[#C25E3C] hover:text-[#C25E3C] transition-colors cursor-pointer text-left"
                     >
                       {prompt}
                     </button>
@@ -570,18 +573,18 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
                   }`}
                 >
                   <div
-                    className={`max-w-2xl rounded-lg px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
+                    className={`max-w-2xl rounded-xl px-4 py-3.5 text-sm leading-relaxed whitespace-pre-wrap ${
                       msg.role === 'user'
-                        ? 'bg-[#1E3A8A] text-white'
-                        : 'bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A]'
+                        ? 'bg-[#141413] text-[#FAF9F5]'
+                        : 'bg-[#FFFFFF] border border-[#E5E2D7] text-[#141413]'
                     }`}
                   >
                     {msg.content}
                     {msg.cited_laws && msg.cited_laws.length > 0 && (
-                      <div className="mt-2.5 pt-2 border-t border-[#E2E8F0] text-xs text-[#64748B] flex flex-wrap gap-2">
+                      <div className="mt-3 pt-2.5 border-t border-[#E5E2D7] text-xs text-[#5E5C55] flex flex-wrap gap-2">
                         <span>检索溯源：</span>
                         {msg.cited_laws.map((l) => (
-                          <span key={l.code} className="font-mono text-[#1E3A8A]">
+                          <span key={l.code} className="font-mono text-[#C25E3C]">
                             [{l.code} · {l.title}]
                           </span>
                         ))}
@@ -592,10 +595,10 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
               ))
             )}
             {qaLoading && (
-              <div className="text-xs text-[#64748B]">正在检索关联法条并生成回答...</div>
+              <div className="text-xs text-[#5E5C55]">正在检索关联法条并生成回答...</div>
             )}
             {qaError && (
-              <div className="p-3 text-xs text-[#DC2626] bg-[#FEF2F2] border border-[#FECACA] rounded-md">
+              <div className="p-3.5 text-xs text-[#B42318] bg-[#FBF1F0] border border-[#ECC8C4] rounded-lg">
                 {qaError}
               </div>
             )}
@@ -603,21 +606,21 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
 
           <form
             onSubmit={handleAskQuestion}
-            className="p-4 border-t border-[#E2E8F0] flex items-center gap-3"
+            className="p-4 bg-[#F5F4ED]/60 border-t border-[#E5E2D7] flex items-center gap-3"
           >
             <input
               type="text"
               value={qaInput}
               onChange={(e) => setQaInput(e.target.value)}
               placeholder="输入关于当前合同的合规问题（也可测试输入非合同闲聊以验证拒答）..."
-              className="flex-1 px-3.5 py-2 text-sm border border-[#CBD5E1] rounded-md focus:outline-none focus:border-[#1E3A8A]"
+              className="flex-1 px-4 py-2.5 text-sm bg-[#FFFFFF] border border-[#D4D0C3] rounded-lg text-[#141413] placeholder:text-[#87857D] focus:outline-none focus:border-[#C25E3C]"
             />
             <button
               type="submit"
               disabled={qaLoading || !qaInput.trim() || !detail}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#1D4ED8] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-[#FAF9F5] bg-[#C25E3C] rounded-lg hover:bg-[#AD4F30] disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
-              <Send className="w-4 h-4" />
+              <Send className="w-3.5 h-3.5" />
               发送追问
             </button>
           </form>
@@ -626,13 +629,13 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
 
       {/* TAB 3: Guardrail & Generation Tests */}
       {subTab === 'tests' && (
-        <div className="space-y-4">
-          <div className="bg-white border border-[#E2E8F0] rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-5">
+          <div className="bg-[#FAF9F5] border border-[#E5E2D7] rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-sm font-semibold text-[#0F172A]">
+              <h2 className="font-editorial text-base font-semibold text-[#141413]">
                 RAG 防幻觉护栏与溯源生成质量实测
               </h2>
-              <p className="text-xs text-[#64748B] mt-0.5">
+              <p className="text-xs text-[#5E5C55] mt-1">
                 自动校验空文本拦截、非合同日常闲聊拒答护栏、检索法条注入及溯源生成响应质量。
               </p>
             </div>
@@ -640,7 +643,7 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
               type="button"
               disabled={runningTests}
               onClick={handleRunTests}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#1E3A8A] rounded-md hover:bg-[#1D4ED8] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#FAF9F5] bg-[#C25E3C] rounded-lg hover:bg-[#AD4F30] disabled:opacity-50 whitespace-nowrap cursor-pointer"
             >
               <FlaskConical className="w-3.5 h-3.5" />
               {runningTests ? '正在运行实测...' : '运行护栏与生成实测'}
@@ -648,23 +651,23 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
           </div>
 
           {testMetrics && (
-            <div className="bg-white border border-[#E2E8F0] rounded-lg px-5 py-3 flex flex-wrap items-center gap-6 text-xs">
+            <div className="bg-[#FAF9F5] border border-[#E5E2D7] rounded-xl px-6 py-4 flex flex-wrap items-center gap-6 text-xs">
               <span>
                 用例通过率：
-                <strong className="font-mono tabular-nums text-[#16A34A] text-sm ml-1">
+                <strong className="font-mono tabular-nums text-[#2E6A46] text-sm ml-1">
                   {testMetrics.pass_rate}%
                 </strong>
               </span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="text-[#87857D]">·</span>
               <span>
                 法条核验溯源率：
-                <strong className="font-mono tabular-nums text-[#1E3A8A] text-sm ml-1">
+                <strong className="font-mono tabular-nums text-[#C25E3C] text-sm ml-1">
                   {testMetrics.grounding_rate}%
                 </strong>
               </span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="text-[#87857D]">·</span>
               <span>
-                生成模型：<strong className="font-mono text-[#0F172A]">{testMetrics.model}</strong>
+                生成模型：<strong className="font-mono text-[#141413]">{testMetrics.model}</strong>
               </span>
             </div>
           )}
@@ -676,31 +679,32 @@ export function Module5RagView({ detail, onRefreshContract }: Module5RagViewProp
       {/* Cited Law Grounding Modal */}
       {activeLawModal && (
         <div
-          className="fixed inset-0 z-50 bg-[#0F172A]/40 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#141413]/45 backdrop-blur-[2px] flex items-center justify-center p-4"
           onClick={() => setActiveLawModal(null)}
         >
           <div
-            className="bg-white border border-[#E2E8F0] rounded-lg max-w-xl w-full p-6 space-y-3"
+            className="bg-[#FAF9F5] border border-[#E5E2D7] rounded-xl max-w-xl w-full p-6 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <div className="font-mono text-xs font-semibold text-[#1E3A8A]">
+                <div className="font-mono text-xs font-semibold text-[#C25E3C]">
                   {activeLawModal.code} · {activeLawModal.category}
                 </div>
-                <h3 className="text-base font-semibold text-[#0F172A] mt-0.5">
+                <h3 className="font-editorial text-lg font-semibold text-[#141413] mt-1">
                   {activeLawModal.title}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveLawModal(null)}
-                className="p-1 text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                className="p-1.5 text-[#5E5C55] hover:text-[#141413] rounded-lg hover:bg-[#EFECE3] cursor-pointer"
+                aria-label="关闭法条原文弹窗"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-sm legal-prose text-[#334155] pt-2 border-t border-[#E2E8F0]">
+            <p className="text-sm legal-prose text-[#3D3D3A] pt-3 border-t border-[#E5E2D7]">
               {activeLawModal.content}
             </p>
           </div>
