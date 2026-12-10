@@ -3,11 +3,14 @@ import type {
   ContractClause,
   ContractSummary,
   DatabaseOverview,
+  DocumentCenterOverview,
   EntityConflict,
   EntityType,
   ExtractedEntity,
   LegalKnowledgeItem,
   ReviewReport,
+  RevisedContractRecord,
+  RewriteStance,
   RiskClassification,
   RiskIndexBreakdown,
   RiskLevel,
@@ -42,14 +45,26 @@ export interface ContractDetailPayload {
   risk_index_breakdown: RiskIndexBreakdown;
   reports: ReviewReport[];
   report: ReviewReport | null;
+  revisions: RevisedContractRecord[];
+  latest_revision: RevisedContractRecord | null;
 }
 
 export const api = {
   // Contracts & Pipeline
   listContracts: () => requestJson<{ contracts: ContractSummary[] }>('/api/contracts'),
 
-  createContract: (payload: { title: string; contract_type: string; raw_text: string }) =>
-    requestJson<{ contract: ContractSummary }>('/api/contracts', {
+  createContract: (payload: {
+    title: string;
+    contract_type: string;
+    raw_text: string;
+    auto_analyze?: boolean;
+  }) =>
+    requestJson<{
+      contract: ContractSummary;
+      detail?: ContractDetailPayload;
+      latency_ms?: number;
+      auto_analyzed?: boolean;
+    }>('/api/contracts', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -77,6 +92,20 @@ export const api = {
       suggested_title: string;
     };
   },
+
+  updateContract: (
+    id: number,
+    payload: { raw_text: string; title?: string; contract_type?: string }
+  ) =>
+    requestJson<{
+      contract: ContractSummary;
+      detail: ContractDetailPayload;
+      clean_stats: Record<string, number>;
+      latency_ms: number;
+    }>(`/api/contracts/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 
   deleteContract: (id: number) =>
     requestJson<{ ok: boolean }>(`/api/contracts/${id}`, { method: 'DELETE' }),
@@ -377,6 +406,36 @@ export const api = {
 
   getReportDocxUrl: (reportId: number) => `/api/module5/export-docx/${reportId}`,
 
+  rewriteContract: (payload: { contract_id: number; stance: RewriteStance }) =>
+    requestJson<{ revision: RevisedContractRecord }>('/api/module5/rewrite-contract', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteRevision: (revisionId: number) =>
+    requestJson<{ ok: boolean }>(`/api/module5/revisions/${revisionId}`, {
+      method: 'DELETE',
+    }),
+
+  getRevisedDocxUrl: (revisionId: number, mode: 'clean' | 'compare' = 'clean') =>
+    mode === 'compare'
+      ? `/api/module5/export-revised-docx/${revisionId}?mode=compare`
+      : `/api/module5/export-revised-docx/${revisionId}`,
+
+  exportRevisedText: (revisionId: number) =>
+    requestJson<{ text: string; filename: string }>(
+      `/api/module5/export-revised-text/${revisionId}`
+    ),
+
+  saveRevisionAsContract: (revisionId: number) =>
+    requestJson<{
+      contract: ContractSummary;
+      detail: ContractDetailPayload;
+      risk_index: number;
+    }>(`/api/module5/revisions/${revisionId}/save-as-contract`, {
+      method: 'POST',
+    }),
+
   runModule5Tests: (contractId?: number) =>
     requestJson<{
       results: TestCaseResult[];
@@ -386,6 +445,7 @@ export const api = {
       body: JSON.stringify({ contract_id: contractId }),
     }),
 
-  // Database Overview
+  // Database & Document Center
   getDatabaseOverview: () => requestJson<DatabaseOverview>('/api/database/overview'),
+  getDocumentCenter: () => requestJson<DocumentCenterOverview>('/api/documents/overview'),
 };

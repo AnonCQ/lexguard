@@ -1,16 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "DM Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-serif: "Source Serif 4", "Noto Serif SC", Georgia, serif;
+  --font-serif: "Source Serif 4", "Noto Serif SC", "Songti SC", Georgia, serif;
+  --font-sans: "DM Sans", "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-canvas: #F5F4ED;
   --color-sidebar: #F0EEE6;
   --color-surface: #FAF9F5;
-  --color-surface-elevated: #FFFFFF;
   --color-surface-subtle: #EFECE3;
-  --color-surface-hover: #EAE6DA;
+  --color-surface-track: #EAE6DA;
 
   --color-ink: #141413;
   --color-ink-secondary: #3D3D3A;
@@ -22,7 +21,6 @@
 
   --color-accent: #C25E3C;
   --color-accent-hover: #AD4F30;
-  --color-accent-bright: #D97757;
   --color-accent-soft: #F6EAE3;
   --color-accent-border: #E6C5B4;
 
@@ -36,7 +34,8 @@
     font-family: var(--font-sans);
     background-color: var(--color-canvas);
     color: var(--color-ink);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   .font-editorial {
@@ -50,11 +49,11 @@
   }
 
   .legal-prose {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
     line-height: 1.85;
+    letter-spacing: 0.008em;
   }
 
-  /* Refined warm scrollbar matching parchment canvas */
   ::-webkit-scrollbar {
     width: 7px;
     height: 7px;
@@ -65,12 +64,12 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #D4D0C3;
+    background: rgba(20, 20, 19, 0.16);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #B8B3A4;
+    background: rgba(20, 20, 19, 0.28);
   }
 }
 

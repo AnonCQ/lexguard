@@ -10,16 +10,23 @@ import {
   getContractById,
   getDatabaseOverview,
   getDb,
+  getDocumentCenterOverview,
   getEntitiesByContract,
   getLatestReviewReport,
   getReviewReportById,
+  getRevisedContractById,
   listContracts,
   listLegalKnowledge,
   listReviewReportsByContract,
+  listRevisedContractsByContract,
   listRiskRules,
   saveTestRun,
 } from './server/db.ts';
-import { buildReviewReportDocx, parseUploadedContractFile } from './server/nlp/docService.ts';
+import {
+  buildReviewReportDocx,
+  buildRevisedContractDocx,
+  parseUploadedContractFile,
+} from './server/nlp/docService.ts';
 import {
   buildCorpusVocabularyStats,
   cleanContractText,
@@ -40,10 +47,11 @@ import {
   askContractRagQuestion,
   formatReportAsMarkdown,
   generateRagContractReview,
+  rewriteFullContract,
   runModule5Tests,
 } from './server/nlp/module5_rag.ts';
 import { computeContractRiskIndex, evaluateRiskRules } from './server/nlp/riskRules.ts';
-import type { BatchPipelineItem, EntityType, RiskLevel } from './src/shared/types.ts';
+import type { BatchPipelineItem, EntityType, RewriteStance, RiskLevel } from './src/shared/types.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const VALID_ENTITY_TYPES = new Set<EntityType>([
@@ -84,6 +92,7 @@ function buildContractRiskSnapshot(contractId: number) {
   const entities = getEntitiesByContract(contractId);
   const classifications = getClassificationsByContract(contractId);
   const reports = listReviewReportsByContract(contractId);
+  const revisions = listRevisedContractsByContract(contractId);
   const nerCheck = extractLegalEntities(contractId, contract.cleaned_text || contract.raw_text, clauses);
   const rules = listRiskRules();
   const ruleHits = evaluateRiskRules(contract.cleaned_text || contract.raw_text, clauses, rules);
@@ -104,6 +113,8 @@ function buildContractRiskSnapshot(contractId: number) {
     risk_index_breakdown: riskIndexBreakdown,
     reports,
     report: reports[0] ?? null,
+    revisions,
+    latest_revision: revisions[0] ?? null,
   };
 }
 
@@ -197,8 +208,17 @@ function runClassicalPipelineForContract(id: number) {
 }
 
 async function createApp() {
-  // Initialize SQLite database & seed data immediately
+  // Initialize SQLite database, idempotent seed data, and warm-start unparsed seed contracts
   getDb();
+  for (const c of listContracts()) {
+    if (c.clause_count === 0) {
+      try {
+        runClassicalPipelineForContract(c.id);
+      } catch {
+        // Ignore non-fatal startup warm-up error for individual contract
+      }
+    }
+  }
 
   const app = express();
   app.use(express.json({ limit: '2mb' }));
@@ -218,8 +238,9 @@ async function createApp() {
   app.post('/api/contracts', (req, res) => {
     try {
       const title = String(req.body?.title ?? '').trim();
-      const contractType = String(req.body?.contract_type ?? '通用合同').trim() || '通用合同';
+      const contractType = String(req.body?.contract_type ?? '通用商事合同').trim() || '通用商事合同';
       const rawText = String(req.body?.raw_text ?? '');
+      const autoAnalyze = req.body?.auto_analyze !== false;
 
       if (!title || title.length > 120) {
         return res.status(400).json({ error: '请输入 1–120 字以内的合同标题。' });
@@ -237,10 +258,91 @@ async function createApp() {
         )
         .run(title, contractType, rawText, cleanedText);
 
-      const created = getContractById(Number(info.lastInsertRowid));
-      res.status(201).json({ contract: created });
+      const newId = Number(info.lastInsertRowid);
+      if (autoAnalyze) {
+        const result = runClassicalPipelineForContract(newId);
+        return res.status(201).json({
+          contract: result.contract,
+          detail: {
+            contract: result.contract,
+            clauses: result.clauses,
+            entities: result.entities,
+            entity_conflicts: result.entity_conflicts,
+            classifications: result.classifications,
+            rule_hits: result.rule_hits,
+            risk_index_breakdown: result.risk_index_breakdown,
+            reports: result.reports,
+            report: result.report,
+            revisions: result.revisions,
+            latest_revision: result.latest_revision,
+          },
+          latency_ms: result.latency_ms,
+          auto_analyzed: true,
+        });
+      }
+
+      const created = getContractById(newId);
+      res.status(201).json({ contract: created, auto_analyzed: false });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : '创建合同失败' });
+    }
+  });
+
+  app.patch('/api/contracts/:id', (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ error: '无效的合同编号。' });
+      }
+      const existing = getContractById(id);
+      if (!existing) {
+        return res.status(404).json({ error: '未找到指定合同。' });
+      }
+
+      const nextTitle =
+        typeof req.body?.title === 'string' && req.body.title.trim()
+          ? req.body.title.trim().slice(0, 120)
+          : existing.title;
+      const nextType =
+        typeof req.body?.contract_type === 'string' && req.body.contract_type.trim()
+          ? req.body.contract_type.trim().slice(0, 60)
+          : existing.contract_type;
+      const nextRawText =
+        typeof req.body?.raw_text === 'string' ? req.body.raw_text : existing.raw_text;
+
+      if (!nextRawText.trim() || nextRawText.length > 60000) {
+        return res.status(400).json({ error: '合同正文不能为空，且长度不能超过 60,000 字。' });
+      }
+
+      const db = getDb();
+      db.prepare(
+        `UPDATE contracts
+         SET title = ?, contract_type = ?, raw_text = ?, updated_at = datetime('now', 'localtime')
+         WHERE id = ?`
+      ).run(nextTitle, nextType, nextRawText, id);
+
+      // Automatically re-run full review so clauses, entities, conflicts, and risk index stay synced
+      const result = runClassicalPipelineForContract(id);
+      res.json({
+        contract: result.contract,
+        detail: {
+          contract: result.contract,
+          clauses: result.clauses,
+          entities: result.entities,
+          entity_conflicts: result.entity_conflicts,
+          classifications: result.classifications,
+          rule_hits: result.rule_hits,
+          risk_index_breakdown: result.risk_index_breakdown,
+          reports: result.reports,
+          report: result.report,
+          revisions: result.revisions,
+          latest_revision: result.latest_revision,
+        },
+        clean_stats: result.clean_stats,
+        latency_ms: result.latency_ms,
+      });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : '更新合同并重新审查失败' });
     }
   });
 
@@ -253,7 +355,7 @@ async function createApp() {
       const db = getDb();
       const count = (db.prepare('SELECT COUNT(*) AS cnt FROM contracts').get() as { cnt: number }).cnt;
       if (count <= 1) {
-        return res.status(400).json({ error: '系统至少保留 1 份合同以便演示。' });
+        return res.status(400).json({ error: '工作台需至少保留 1 份合同，无法删除最后一份合同。' });
       }
       db.prepare('DELETE FROM contracts WHERE id = ?').run(id);
       res.json({ ok: true });
@@ -362,7 +464,7 @@ async function createApp() {
       const result = runClassicalPipelineForContract(id);
       res.json(result);
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : '流水线执行失败' });
+      res.status(500).json({ error: err instanceof Error ? err.message : '合同预审失败' });
     }
   });
 
@@ -632,6 +734,11 @@ async function createApp() {
         )
         .run(code, category, title, cleanedText, JSON.stringify(rawKeywords));
 
+      // Quietly refresh semantic index in background so users never need a manual sync button
+      if (process.env.GEMINI_API_KEY) {
+        void syncKnowledgeEmbeddings().catch(() => {});
+      }
+
       res.status(201).json({ id: Number(info.lastInsertRowid), items: listLegalKnowledge() });
     } catch (err) {
       const msg = err instanceof Error ? err.message : '新增知识库条文失败';
@@ -717,7 +824,7 @@ async function createApp() {
         vocab_stats: vocabStats,
       });
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : '语料清洗与切分失败' });
+      res.status(500).json({ error: err instanceof Error ? err.message : '合同条款整理失败' });
     }
   });
 
@@ -727,7 +834,7 @@ async function createApp() {
       res.json(result);
     } catch (err) {
       res.status(500).json({
-        error: err instanceof Error ? err.message : '构建语义向量索引失败',
+        error: err instanceof Error ? err.message : '同步法规库失败',
       });
     }
   });
@@ -971,7 +1078,7 @@ async function createApp() {
       });
       res.json(result);
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : '混合检索执行失败' });
+      res.status(500).json({ error: err instanceof Error ? err.message : '法条查询失败' });
     }
   });
 
@@ -993,7 +1100,7 @@ async function createApp() {
       );
       res.json(outcome);
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : '模块四评测失败' });
+      res.status(500).json({ error: err instanceof Error ? err.message : '法条检索评测失败' });
     }
   });
 
@@ -1014,7 +1121,7 @@ async function createApp() {
       res.json({ report });
     } catch (err) {
       res.status(500).json({
-        error: err instanceof Error ? err.message : 'RAG 审查报告生成失败',
+        error: err instanceof Error ? err.message : '审查报告生成失败，请稍后重试',
       });
     }
   });
@@ -1040,7 +1147,7 @@ async function createApp() {
       res.json(qaResult);
     } catch (err) {
       res.status(500).json({
-        error: err instanceof Error ? err.message : 'RAG 合同法务问答失败',
+        error: err instanceof Error ? err.message : '法务问答暂时不可用，请稍后重试',
       });
     }
   });
@@ -1131,6 +1238,143 @@ async function createApp() {
     }
   });
 
+  app.post('/api/module5/rewrite-contract', async (req, res) => {
+    try {
+      const contractId = Number(req.body?.contract_id);
+      if (!Number.isInteger(contractId) || contractId <= 0) {
+        return res.status(400).json({ error: '无效的合同编号。' });
+      }
+      const rawStance = String(req.body?.stance ?? 'balanced');
+      const stance: RewriteStance =
+        rawStance === 'protective' || rawStance === 'minimal' ? rawStance : 'balanced';
+
+      const revision = await rewriteFullContract(contractId, { stance });
+      res.json({ revision });
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : '一键改写合同失败',
+      });
+    }
+  });
+
+  app.delete('/api/module5/revisions/:revisionId', (req, res) => {
+    try {
+      const revisionId = Number(req.params.revisionId);
+      if (!Number.isInteger(revisionId) || revisionId <= 0) {
+        return res.status(400).json({ error: '无效的修订版本编号。' });
+      }
+      const db = getDb();
+      db.prepare('DELETE FROM revised_contracts WHERE id = ?').run(revisionId);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : '删除修订版本失败' });
+    }
+  });
+
+  app.get('/api/module5/export-revised-docx/:revisionId', async (req, res) => {
+    try {
+      const revisionId = Number(req.params.revisionId);
+      if (!Number.isInteger(revisionId) || revisionId <= 0) {
+        return res.status(400).json({ error: '无效的修订版本编号。' });
+      }
+      const revision = getRevisedContractById(revisionId);
+      if (!revision) {
+        return res.status(404).json({ error: '未找到指定修订版合同。' });
+      }
+      const contract = getContractById(revision.contract_id);
+      const includeRedlineAppendix = req.query.mode === 'compare';
+
+      const buffer = await buildRevisedContractDocx({
+        revision,
+        contractType: contract?.contract_type ?? '通用商事合同',
+        includeRedlineAppendix,
+      });
+
+      const suffix = includeRedlineAppendix ? '_修订对照版' : '_正式修订版';
+      const baseTitle = revision.revised_title.replace(/[/\\?%*:|"<>]/g, '_');
+      const downloadName = `${baseTitle}${suffix}.docx`;
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      );
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="revised_contract_${revisionId}.docx"; filename*=UTF-8''${encodeURIComponent(downloadName)}`
+      );
+      res.send(buffer);
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : '导出改写合同 Word 失败' });
+    }
+  });
+
+  app.get('/api/module5/export-revised-text/:revisionId', (req, res) => {
+    try {
+      const revisionId = Number(req.params.revisionId);
+      if (!Number.isInteger(revisionId) || revisionId <= 0) {
+        return res.status(400).json({ error: '无效的修订版本编号。' });
+      }
+      const revision = getRevisedContractById(revisionId);
+      if (!revision) {
+        return res.status(404).json({ error: '未找到指定修订版合同。' });
+      }
+      const baseTitle = revision.revised_title.replace(/[/\\?%*:|"<>]/g, '_');
+      res.json({
+        text: revision.revised_text,
+        filename: `${baseTitle}.txt`,
+      });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : '导出改写合同纯文本失败' });
+    }
+  });
+
+  app.post('/api/module5/revisions/:revisionId/save-as-contract', (req, res) => {
+    try {
+      const revisionId = Number(req.params.revisionId);
+      if (!Number.isInteger(revisionId) || revisionId <= 0) {
+        return res.status(400).json({ error: '无效的修订版本编号。' });
+      }
+      const revision = getRevisedContractById(revisionId);
+      if (!revision) {
+        return res.status(404).json({ error: '未找到指定修订版合同。' });
+      }
+      const sourceContract = getContractById(revision.contract_id);
+      const contractType = sourceContract?.contract_type ?? '通用商事合同';
+      const title = revision.revised_title.slice(0, 120);
+      const { cleanedText } = cleanContractText(revision.revised_text);
+
+      const db = getDb();
+      const info = db
+        .prepare(
+          `INSERT INTO contracts (title, contract_type, raw_text, cleaned_text)
+           VALUES (?, ?, ?, ?)`
+        )
+        .run(title, contractType, revision.revised_text, cleanedText);
+
+      const newId = Number(info.lastInsertRowid);
+      const result = runClassicalPipelineForContract(newId);
+
+      res.status(201).json({
+        contract: result.contract,
+        detail: {
+          contract: result.contract,
+          clauses: result.clauses,
+          entities: result.entities,
+          entity_conflicts: result.entity_conflicts,
+          classifications: result.classifications,
+          rule_hits: result.rule_hits,
+          risk_index_breakdown: result.risk_index_breakdown,
+          reports: result.reports,
+          report: result.report,
+          revisions: result.revisions,
+          latest_revision: result.latest_revision,
+        },
+        risk_index: result.risk_index_breakdown.score,
+      });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : '存入合同库失败' });
+    }
+  });
+
   app.post('/api/module5/test', async (req, res) => {
     try {
       const contractId = req.body?.contract_id ? Number(req.body.contract_id) : undefined;
@@ -1158,7 +1402,15 @@ async function createApp() {
     try {
       res.json(getDatabaseOverview());
     } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : '读取数据库概况失败' });
+      res.status(500).json({ error: err instanceof Error ? err.message : '读取归档概览失败' });
+    }
+  });
+
+  app.get('/api/documents/overview', (_req, res) => {
+    try {
+      res.json(getDocumentCenterOverview());
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : '加载文档中心失败' });
     }
   });
 

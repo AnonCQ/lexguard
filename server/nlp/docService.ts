@@ -344,3 +344,187 @@ export async function buildReviewReportDocx(params: {
 
   return Packer.toBuffer(doc);
 }
+
+/**
+ * Generate a clean, formal, ready-to-sign Word (.docx) file of the revised full contract,
+ * optionally appending a structured side-by-side revision log for counterparty negotiation.
+ */
+export async function buildRevisedContractDocx(params: {
+  revision: import('../../src/shared/types.ts').RevisedContractRecord;
+  contractType: string;
+  includeRedlineAppendix: boolean;
+}): Promise<Buffer> {
+  const { revision, contractType, includeRedlineAppendix } = params;
+
+  const lines = revision.revised_text
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => line.trim());
+
+  const children: Array<Paragraph | Table> = [
+    new Paragraph({
+      text: revision.revised_title,
+      heading: HeadingLevel.TITLE,
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 260 },
+    }),
+  ];
+
+  // Skip leading duplicate title line if the model repeated the exact title on line 1
+  let startIdx = 0;
+  if (
+    lines[0] &&
+    (lines[0] === revision.revised_title ||
+      lines[0].replace(/[《》\s]/g, '') === revision.revised_title.replace(/[《》\s]/g, ''))
+  ) {
+    startIdx = 1;
+  }
+
+  const headingPattern = /^(第[一二三四五六七八九十百零\d]+[条章节款]|[一二三四五六七八九十]+、)/;
+
+  for (let i = startIdx; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (!line) continue;
+
+    if (headingPattern.test(line)) {
+      const splitMatch = line.match(/^((?:第[一二三四五六七八九十百零\d]+[条章节款]|[一二三四五六七八九十]+、)[^：:。\n]{0,20}[：:]?)(.*)$/);
+      if (splitMatch && splitMatch[2].trim()) {
+        children.push(
+          new Paragraph({
+            spacing: { before: 180, after: 100, line: 360 },
+            children: [
+              new TextRun({ text: splitMatch[1], bold: true, size: 22, color: '141413' }),
+              new TextRun({ text: splitMatch[2], size: 22, color: '141413' }),
+            ],
+          })
+        );
+      } else {
+        children.push(
+          new Paragraph({
+            spacing: { before: 200, after: 100, line: 360 },
+            children: [new TextRun({ text: line, bold: true, size: 23, color: '141413' })],
+          })
+        );
+      }
+    } else {
+      children.push(
+        new Paragraph({
+          spacing: { after: 120, line: 360 },
+          children: [new TextRun({ text: line, size: 22, color: '141413' })],
+        })
+      );
+    }
+  }
+
+  if (includeRedlineAppendix && revision.changes.length > 0) {
+    children.push(
+      new Paragraph({
+        text: '附：合规修订对照说明',
+        heading: HeadingLevel.HEADING_1,
+        pageBreakBefore: true,
+        spacing: { before: 200, after: 140 },
+      }),
+      new Paragraph({
+        spacing: { after: 180, line: 340 },
+        children: [
+          new TextRun({
+            text: `合同类型：${contractType}   |   修订时间：${revision.created_at}`,
+            size: 19,
+            color: '5E5C55',
+          }),
+        ],
+      }),
+      new Paragraph({
+        spacing: { after: 200, line: 340 },
+        children: [
+          new TextRun({ text: '修订概要：', bold: true, size: 20, color: '141413' }),
+          new TextRun({ text: revision.summary_of_changes, size: 20, color: '3D3D3A' }),
+        ],
+      })
+    );
+
+    const rows = [
+      new TableRow({
+        tableHeader: true,
+        children: ['条款', '原合同内容', '修订后内容', '修改原因'].map(
+          (header, idx) =>
+            new TableCell({
+              width: {
+                size: idx === 0 ? 15 : idx === 3 ? 21 : 32,
+                type: WidthType.PERCENTAGE,
+              },
+              shading: { fill: 'EFECE3', type: ShadingType.CLEAR, color: 'auto' },
+              children: [
+                new Paragraph({
+                  children: [new TextRun({ text: header, bold: true, size: 19, color: '141413' })],
+                }),
+              ],
+            })
+        ),
+      }),
+      ...revision.changes.map(
+        (c) =>
+          new TableRow({
+            children: [
+              new TableCell({
+                width: { size: 15, type: WidthType.PERCENTAGE },
+                children: [
+                  new Paragraph({
+                    children: [new TextRun({ text: c.clause_heading, bold: true, size: 18 })],
+                  }),
+                ],
+              }),
+              new TableCell({
+                width: { size: 32, type: WidthType.PERCENTAGE },
+                shading: { fill: 'FBF1F0', type: ShadingType.CLEAR, color: 'auto' },
+                children: [
+                  new Paragraph({
+                    children: [new TextRun({ text: c.original_text, size: 18, color: '7F231C' })],
+                  }),
+                ],
+              }),
+              new TableCell({
+                width: { size: 32, type: WidthType.PERCENTAGE },
+                shading: { fill: 'EFF7F1', type: ShadingType.CLEAR, color: 'auto' },
+                children: [
+                  new Paragraph({
+                    children: [new TextRun({ text: c.revised_text, size: 18, color: '1E4D32' })],
+                  }),
+                ],
+              }),
+              new TableCell({
+                width: { size: 21, type: WidthType.PERCENTAGE },
+                children: [
+                  new Paragraph({
+                    children: [new TextRun({ text: c.change_reason, size: 18, color: '3D3D3A' })],
+                  }),
+                ],
+              }),
+            ],
+          })
+      ),
+    ];
+
+    children.push(
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: {
+          top: { style: BorderStyle.SINGLE, size: 4, color: 'D4D0C3' },
+          bottom: { style: BorderStyle.SINGLE, size: 4, color: 'D4D0C3' },
+          left: { style: BorderStyle.SINGLE, size: 4, color: 'D4D0C3' },
+          right: { style: BorderStyle.SINGLE, size: 4, color: 'D4D0C3' },
+          insideHorizontal: { style: BorderStyle.SINGLE, size: 4, color: 'E5E2D7' },
+          insideVertical: { style: BorderStyle.SINGLE, size: 4, color: 'E5E2D7' },
+        },
+        rows,
+      })
+    );
+  }
+
+  const doc = new Document({
+    sections: [{ children }],
+  });
+
+  return Packer.toBuffer(doc);
+}
+

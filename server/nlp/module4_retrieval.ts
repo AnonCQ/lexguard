@@ -264,7 +264,7 @@ export async function retrieveLegalKnowledge(
         semanticBackend = 'gemini-embedding';
       }
     } catch {
-      notice = '当前使用本地词法+字符N-gram语义向量计算余弦相似度（点击“构建语义向量索引”可启用 Gemini 稠密向量检索）。';
+      // Silently fall back to local similarity scoring without showing technical notices
     }
   }
 

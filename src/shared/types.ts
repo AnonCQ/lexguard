@@ -1,4 +1,11 @@
-export type ModuleId = 'overview' | 'module1' | 'module2' | 'module3' | 'module4' | 'module5' | 'database';
+export type ModuleId =
+  | 'home'
+  | 'overview'
+  | 'module2'
+  | 'module3'
+  | 'module4'
+  | 'module5'
+  | 'database';
 
 export type EntityType = 'PARTY' | 'MONEY' | 'DATE' | 'PENALTY' | 'COURT' | 'LAW_REF';
 
@@ -69,6 +76,7 @@ export interface ContractSummary {
   high_risk_count: number;
   medium_risk_count: number;
   report_count: number;
+  revision_count?: number;
   has_report: boolean;
   risk_index: number;
   risk_level: RiskLevel;
@@ -169,6 +177,26 @@ export interface ReviewReport {
   created_at: string;
 }
 
+export type RewriteStance = 'balanced' | 'protective' | 'minimal';
+
+export interface ContractRevisionChange {
+  clause_heading: string;
+  change_reason: string;
+  original_text: string;
+  revised_text: string;
+}
+
+export interface RevisedContractRecord {
+  id: number;
+  contract_id: number;
+  stance: RewriteStance;
+  revised_title: string;
+  summary_of_changes: string;
+  revised_text: string;
+  changes: ContractRevisionChange[];
+  created_at: string;
+}
+
 export interface BatchPipelineItem {
   contract_id: number;
   title: string;
@@ -215,4 +243,34 @@ export interface DatabaseOverview {
     columns: string[];
   }>;
   recent_test_runs: TestRunRecord[];
+}
+
+export interface DocumentCenterRevisionItem {
+  id: number;
+  contract_id: number;
+  contract_title: string;
+  contract_type: string;
+  stance: RewriteStance;
+  revised_title: string;
+  summary_of_changes: string;
+  change_count: number;
+  created_at: string;
+}
+
+export interface DocumentCenterReportItem {
+  id: number;
+  contract_id: number;
+  contract_title: string;
+  contract_type: string;
+  overall_risk: RiskLevel;
+  executive_summary: string;
+  finding_count: number;
+  cited_law_count: number;
+  created_at: string;
+}
+
+export interface DocumentCenterOverview {
+  contracts: ContractSummary[];
+  revisions: DocumentCenterRevisionItem[];
+  reports: DocumentCenterReportItem[];
 }
