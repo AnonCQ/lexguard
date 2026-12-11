@@ -100,32 +100,52 @@ const TRAINING_SAMPLES: LabeledClauseSample[] = [
 ];
 
 /**
- * Held-out evaluation set (18 samples, 3 per class) for honest Accuracy & Macro-F1 calculation.
+ * Held-out evaluation set (30 realistic, linguistically diverse samples, 5 per class)
+ * covering leasing, software dev, employment, summer jobs, internships, and procurement
+ * for honest Accuracy & Macro-F1 calculation.
  */
 const EVALUATION_SAMPLES: LabeledClauseSample[] = [
-  { text: '甲方因业务需要可提前2日通知随时单方解除合同收回场地，不承担违约责任。', label: '单方解约霸王条款' },
+  // 1. 单方解约霸王条款 (5)
+  { text: '甲方因业务调整可提前2日通知随时单方解除合同收回场地，不承担违约责任。', label: '单方解约霸王条款' },
   { text: '出租方有权无理由随时终止协议，承租人须在三日内无条件搬离。', label: '单方解约霸王条款' },
   { text: '委托方享有随时无责撤销项目和单方变更需求而不增付费用的权利。', label: '单方解约霸王条款' },
+  { text: '门店负责人可依据经营心情随时辞退兼职人员并免除一切补偿义务。', label: '单方解约霸王条款' },
+  { text: '买方有权在供货前单方面取消订单且不赔偿卖方已备货的原材料损失。', label: '单方解约霸王条款' },
 
+  // 2. 违约责任失衡 (5)
   { text: '乙方逾期一日按总价款3%支付高额违约金且赔偿不设上限，甲方逾期无需担责。', label: '违约责任失衡' },
   { text: '房屋主体结构漏水与管线老化维修费用全部由承租人承担，逾期双倍扣费。', label: '违约责任失衡' },
   { text: '离职后三年竞业限制期内不另行支付经济补偿，违约须赔偿违约金100万元。', label: '违约责任失衡' },
+  { text: '兼职学生在后厨操作时发生烫伤或摔伤等人身损害由其个人承担，门店概不负责。', label: '违约责任失衡' },
+  { text: '实习生提前结束实习须向企业支付违约金2万元，而企业辞退实习生不负任何责任。', label: '违约责任失衡' },
 
+  // 3. 知识产权归属陷阱 (5)
   { text: '乙方原有底层算法引擎与通用组件库的全部知识产权无条件归甲方独占所有。', label: '知识产权归属陷阱' },
   { text: '受托方不得在后续其他项目中复用其既有自研通用组件与背景知识产权。', label: '知识产权归属陷阱' },
   { text: '项目代码及受托方历史积累的专利技术著作权永久归委托方独家拥有。', label: '知识产权归属陷阱' },
+  { text: '实习生毕业论文及业余时间独立完成的开源作品著作权亦无偿归实习单位独占。', label: '知识产权归属陷阱' },
+  { text: '乙方在签约前已获得授权的行业软件框架和模型权重均须永久转让予采购方。', label: '知识产权归属陷阱' },
 
+  // 4. 付款与押金风险 (5)
   { text: '退房后押金于90个工作日退还且扣除自然磨损折旧费，提前退租押金概不退还。', label: '付款与押金风险' },
   { text: '尾款待甲方满意确认后支付，若甲方暂缓上线则付款期限无限期顺延并须先开全额发票。', label: '付款与押金风险' },
   { text: '退租时房东可因墙面正常老化任意克扣押金，尾款支付无明确截止日。', label: '付款与押金风险' },
+  { text: '暑期兼职须先交纳工服押金800元并安排七天无薪试岗，未做满整月工资不予结算。', label: '付款与押金风险' },
+  { text: '全部货款须待买方下游终端回款后再行支付，若下游拖欠则本合同货款无限期顺延。', label: '付款与押金风险' },
 
+  // 5. 管辖与争议不利 (5)
   { text: '争议提交甲方外省总部偏远城郊法院管辖，乙方自愿放弃房屋所在地起诉权利。', label: '管辖与争议不利' },
   { text: '乙方放弃向人民法院诉讼的权利，争议由与履行地无实际联系的外地法院专属管辖。', label: '管辖与争议不利' },
   { text: '无论胜诉与否一切诉讼费和对方律师费均由乙方单方承担且须赴异地诉讼。', label: '管辖与争议不利' },
+  { text: '实习生如与单位产生薪酬纠纷，自愿放弃申请劳动仲裁和向法院起诉的法定救济途径。', label: '管辖与争议不利' },
+  { text: '本合同争议排除合同履行地法院管辖，强制提交与交易毫无关联的异地基层法院审理。', label: '管辖与争议不利' },
 
+  // 6. 合规正常条款 (5)
   { text: '双方应遵守小区管理规定，妥善保管身份信息并履行正常保密义务。', label: '合规正常条款' },
   { text: '每月按时发放基本工资并依法缴纳社会保险与住房公积金，解除须提前三十日书面通知。', label: '合规正常条款' },
   { text: '发生争议先友好协商，协商不成向当地劳动人事争议仲裁委员会或合同履行地法院申请解决。', label: '合规正常条款' },
+  { text: '大学生专业实习协议 编号：SX-2026-0812 甲方（实习单位）：星图科技有限公司 乙方（实习生）：周子涵', label: '合规正常条款' },
+  { text: '本协议一式两份，双方签字盖章后生效，任何变更须经双方书面协商一致后签署补充协议。', label: '合规正常条款' },
 ];
 
 interface TrainedModel {
@@ -208,6 +228,64 @@ const NEGATION_SAFE_PATTERNS = [
   /不得(?:单方)?强行/,
   /依法(?:缴纳|向[^\n。]{2,18}(?:人民法院|仲裁委员会))/,
 ];
+
+const SUBSTANTIVE_RISK_SIGNAL_RE =
+  /违约|解除|终止|赔偿|押金|扣押|罚款|管辖|仲裁|诉讼|起诉|知识产权|著作权|专利|竞业|加班|概不负责|自行承担|顺延|免责|试用期|试岗|服务期|搬离|换锁|断水|断电|克扣|没收|不予退还|不另行支付/;
+
+function isNonSubstantiveHeaderOrSignature(clauseText: string): boolean {
+  const trimmed = clauseText.trim();
+  if (trimmed.length < 25) return true;
+
+  const hasArticleNumber = /第[一二三四五六七八九十百零\d]+条/.test(trimmed);
+  if (hasArticleNumber) return false;
+
+  const looksLikeHeaderOrSignature =
+    /(?:合同编号|协议编号|编号[：:]|甲方(?:（[^）]{1,12}）|\([^)]{1,12}\))?[：:]|乙方(?:（[^）]{1,12}）|\([^)]{1,12}\))?[：:]|出租方[：:]|承租方[：:]|委托方[：:]|受托方[：:]|用人单位[：:]|劳动者[：:]|签字|盖章|签订日期|签署日期)/.test(
+      trimmed
+    );
+  if (!looksLikeHeaderOrSignature) return false;
+
+  // Exclude the first title line (e.g., "劳动合同及保密与竞业限制协议") before testing for risk obligations
+  const lines = trimmed
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const bodyLines =
+    lines.length > 1 && /(?:合同|协议|契约|承诺书|声明)$/.test(lines[0]) && !/[。；;]/.test(lines[0])
+      ? lines.slice(1)
+      : lines;
+  const bodyText = bodyLines.join('\n');
+
+  if (SUBSTANTIVE_RISK_SIGNAL_RE.test(bodyText)) return false;
+  return !/[。；;]/.test(bodyText) || bodyText.length < 140;
+}
+
+function renormalizeProbabilities(
+  probabilities: Record<RiskCategory, number>,
+  boostedCategory: RiskCategory,
+  minBoostedProb: number
+): void {
+  const target = Math.min(0.95, Math.max(minBoostedProb, probabilities[boostedCategory] ?? 0));
+  const otherCats = RISK_CATEGORIES.filter((c) => c !== boostedCategory);
+  const otherSum = otherCats.reduce((sum, c) => sum + (probabilities[c] ?? 0), 0);
+  const remaining = Math.max(0, 1 - target);
+
+  probabilities[boostedCategory] = Number(target.toFixed(4));
+  let allocated = probabilities[boostedCategory];
+
+  for (let i = 0; i < otherCats.length; i++) {
+    const cat = otherCats[i];
+    if (i === otherCats.length - 1) {
+      probabilities[cat] = Number(Math.max(0, 1 - allocated).toFixed(4));
+    } else {
+      const share =
+        otherSum > 0 ? (probabilities[cat] / otherSum) * remaining : remaining / otherCats.length;
+      const rounded = Number(share.toFixed(4));
+      probabilities[cat] = rounded;
+      allocated += rounded;
+    }
+  }
+}
 
 export interface ClassifyOptions {
   highRiskThreshold?: number;
@@ -294,19 +372,18 @@ export function classifyClauseRisk(
       );
     if (!hasExplicitTrap) {
       bestCategory = '合规正常条款';
-      probabilities['合规正常条款'] = Math.max(0.76, probabilities['合规正常条款']);
+      renormalizeProbabilities(probabilities, '合规正常条款', 0.76);
       bestProb = probabilities['合规正常条款'];
       negationAdjusted = true;
     }
   }
 
-  // Very short / non-substantive header clause guard
-  if (clauseText.trim().length < 25 || /^[\s\S]*合同编号|甲方（|乙方（/.test(clauseText) && !clauseText.includes('第一条') && !clauseText.includes('违约')) {
-    if (tokens.length < 6) {
-      bestCategory = '合规正常条款';
-      bestProb = Math.max(0.72, probabilities['合规正常条款']);
-      probabilities['合规正常条款'] = bestProb;
-    }
+  // Non-substantive contract preamble / title & party header / signature block guard
+  // (Prevents headers like "《实习协议》编号... 甲方... 乙方..." from being misclassified due to bigram count)
+  if (isNonSubstantiveHeaderOrSignature(clauseText)) {
+    bestCategory = '合规正常条款';
+    renormalizeProbabilities(probabilities, '合规正常条款', 0.82);
+    bestProb = probabilities['合规正常条款'];
   }
 
   // Determine risk level

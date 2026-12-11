@@ -33,7 +33,11 @@ import {
   runModule1Tests,
   segmentContractClauses,
 } from './server/nlp/module1_corpus.ts';
-import { evaluateModule2Ner, extractLegalEntities } from './server/nlp/module2_ner.ts';
+import {
+  detectEntityConflicts,
+  evaluateModule2Ner,
+  extractLegalEntities,
+} from './server/nlp/module2_ner.ts';
 import {
   classifyClauseRisk,
   evaluateModule3Classifier,
@@ -93,13 +97,17 @@ function buildContractRiskSnapshot(contractId: number) {
   const classifications = getClassificationsByContract(contractId);
   const reports = listReviewReportsByContract(contractId);
   const revisions = listRevisedContractsByContract(contractId);
-  const nerCheck = extractLegalEntities(contractId, contract.cleaned_text || contract.raw_text, clauses);
+  const fullText = contract.cleaned_text || contract.raw_text;
+  const entityConflicts =
+    entities.length > 0
+      ? detectEntityConflicts(fullText, entities)
+      : extractLegalEntities(contractId, fullText, clauses).conflicts;
   const rules = listRiskRules();
-  const ruleHits = evaluateRiskRules(contract.cleaned_text || contract.raw_text, clauses, rules);
+  const ruleHits = evaluateRiskRules(fullText, clauses, rules);
   const riskIndexBreakdown = computeContractRiskIndex({
     classifications,
     ruleHits,
-    entityConflicts: nerCheck.conflicts,
+    entityConflicts,
     totalRulesCount: rules.filter((r) => r.enabled).length,
   });
 
@@ -107,7 +115,7 @@ function buildContractRiskSnapshot(contractId: number) {
     contract,
     clauses,
     entities,
-    entity_conflicts: nerCheck.conflicts,
+    entity_conflicts: entityConflicts,
     classifications,
     rule_hits: ruleHits,
     risk_index_breakdown: riskIndexBreakdown,
@@ -1436,6 +1444,11 @@ async function createApp() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[LexGuard] Server running at http://localhost:${PORT}`);
+    if (process.env.GEMINI_API_KEY?.trim()) {
+      void syncKnowledgeEmbeddings().catch(() => {
+        // Silently ignore if offline or rate-limited at startup
+      });
+    }
   });
 }
 

@@ -56,11 +56,11 @@ const ENTITY_PATTERNS: Array<{
     confidence: 0.92,
     source: 'penalty-pattern',
   },
-  // 5. COURT: 人民法院、仲裁委员会
+  // 5. COURT: 人民法院、仲裁委员会（提取后配合左边界清洗，避免吞并“提交/向/由”等引导词）
   {
     type: 'COURT',
     regex:
-      /[\u4e00-\u9fff]{2,20}(?:高级|中级|基层|城郊|新区|区|市|县)?人民法院|[\u4e00-\u9fff]{2,20}(?:劳动人事争议)?仲裁委员会/g,
+      /[\u4e00-\u9fff]{2,26}(?:高级|中级|基层|城郊|新区|区|市|县)?人民法院|[\u4e00-\u9fff]{2,26}(?:劳动人事争议|国际经济贸易|经济贸易|商事)?仲裁委员会/g,
     confidence: 0.97,
     source: 'jurisdiction-pattern',
   },
@@ -72,6 +72,35 @@ const ENTITY_PATTERNS: Array<{
     source: 'statute-ref-regex',
   },
 ];
+
+const COURT_REGION_ANCHOR_RE =
+  /(最高|中国|北京|上海|天津|重庆|河北|山西|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|海南|四川|贵州|云南|陕西|甘肃|青海|台湾|内蒙古|广西|西藏|宁夏|新疆|深圳|广州|杭州|南京|成都|武汉|西安|苏州|青岛|大连|厦门|宁波|长沙|郑州|合肥|福州|济南|昆明|三亚|珠海|佛山|东莞|无锡|常州|南通|温州|嘉兴|绍兴|泉州|烟台|海口|合同履行地|标的物所在地|被告住所地|原告住所地|合同签订地|房屋所在地|用工所在地|当地)/;
+
+const COURT_LEAD_PREFIX_RE =
+  /^(?:双方|各方|甲乙双方|甲方|乙方|出租方|承租方|委托方|受托方|用人单位|劳动者|任意一方|一方|协商不成(?:的)?|发生争议(?:的)?|产生纠纷(?:的)?|如有争议|争议|纠纷|同意将|将|依法|均|应|应当|须|需|可|可以|只能|仅可|有权|自愿|提交给?|提请|诉至|起诉至|申请至|呈交|交由|向|由|至|到|在|赴|归|选择|指定|总部|关联公司|公司|注册地|住所地|所在地|偏远|外省|外地|的)+/;
+
+function trimCourtEntitySpan(raw: string): { value: string; delta: number } {
+  const regionMatch = COURT_REGION_ANCHOR_RE.exec(raw);
+  if (regionMatch && regionMatch.index > 0) {
+    const sliced = raw.slice(regionMatch.index);
+    if (sliced.length >= 4) {
+      return { value: sliced, delta: regionMatch.index };
+    }
+  }
+
+  let trimmed = raw;
+  let delta = 0;
+  while (true) {
+    const m = COURT_LEAD_PREFIX_RE.exec(trimmed);
+    if (!m || m[0].length === 0) break;
+    const candidate = trimmed.slice(m[0].length);
+    if (candidate.length < 4) break;
+    delta += m[0].length;
+    trimmed = candidate;
+  }
+
+  return { value: trimmed, delta };
+}
 
 /**
  * Parse Chinese uppercase currency (e.g. "人民币玖仟伍佰元整") into numeric RMB value
@@ -172,13 +201,20 @@ export function extractLegalEntities(
     while ((m = regex.exec(text)) !== null) {
       const matchedStr = rule.groupIndex ? m[rule.groupIndex] : m[0];
       if (!matchedStr) continue;
-      const cleanedVal = matchedStr.trim();
+      let cleanedVal = matchedStr.trim();
       if (cleanedVal.length < 2) continue;
 
-      const startOffset = rule.groupIndex
+      let startOffset = rule.groupIndex
         ? text.indexOf(cleanedVal, m.index)
         : m.index;
       if (startOffset < 0) continue;
+
+      if (rule.type === 'COURT') {
+        const trimmedCourt = trimCourtEntitySpan(cleanedVal);
+        cleanedVal = trimmedCourt.value;
+        startOffset += trimmedCourt.delta;
+        if (cleanedVal.length < 4) continue;
+      }
 
       let normalizedValue: string | undefined;
       if (rule.type === 'MONEY') {
@@ -255,7 +291,10 @@ function findClauseIdForOffset(clauses: ContractClause[], offset: number): numbe
   return null;
 }
 
-function detectEntityConflicts(text: string, entities: ExtractedEntity[]): EntityConflict[] {
+export function detectEntityConflicts(
+  text: string,
+  entities: ExtractedEntity[]
+): EntityConflict[] {
   const conflicts: EntityConflict[] = [];
 
   // Check adjacent Arabic + Uppercase money pair within 25 characters (e.g. "8,500元（大写：人民币玖仟伍佰元整）")

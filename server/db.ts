@@ -6,6 +6,7 @@ import {
   SEED_LEGAL_KNOWLEDGE,
   SEED_RISK_RULES,
 } from './seedData.ts';
+import { detectEntityConflicts, extractLegalEntities } from './nlp/module2_ner.ts';
 import { computeContractRiskIndex, evaluateRiskRules } from './nlp/riskRules.ts';
 import type {
   ContractClause,
@@ -314,72 +315,88 @@ export function listLegalKnowledgeWithEmbeddings(): Array<
   });
 }
 
+interface ContractSummaryDbRow {
+  id: number;
+  title: string;
+  contract_type: string;
+  raw_text: string;
+  cleaned_text: string;
+  clause_count: number;
+  entity_count: number;
+  high_risk_count: number;
+  medium_risk_count: number;
+  report_count: number;
+  revision_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+const CONTRACT_SUMMARY_SELECT = `
+  SELECT c.id, c.title, c.contract_type, c.raw_text, c.cleaned_text, c.created_at, c.updated_at,
+         (SELECT COUNT(*) FROM contract_clauses cc WHERE cc.contract_id = c.id) AS clause_count,
+         (SELECT COUNT(*) FROM extracted_entities ee WHERE ee.contract_id = c.id) AS entity_count,
+         (SELECT COUNT(*) FROM risk_classifications rc WHERE rc.contract_id = c.id AND rc.risk_level = 'HIGH') AS high_risk_count,
+         (SELECT COUNT(*) FROM risk_classifications rc WHERE rc.contract_id = c.id AND rc.risk_level = 'MEDIUM') AS medium_risk_count,
+         (SELECT COUNT(*) FROM review_reports rr WHERE rr.contract_id = c.id) AS report_count,
+         (SELECT COUNT(*) FROM revised_contracts rv WHERE rv.contract_id = c.id) AS revision_count
+  FROM contracts c
+`;
+
+function buildContractSummaryRow(r: ContractSummaryDbRow, rules: RiskRuleItem[]): ContractSummary {
+  const fullText = r.cleaned_text || r.raw_text;
+  const clauses = getClausesByContract(r.id);
+  const classifications = getClassificationsByContract(r.id);
+  const storedEntities = getEntitiesByContract(r.id);
+  const entityConflicts =
+    storedEntities.length > 0
+      ? detectEntityConflicts(fullText, storedEntities)
+      : extractLegalEntities(r.id, fullText, clauses).conflicts;
+  const ruleHits = evaluateRiskRules(fullText, clauses, rules);
+  const breakdown = computeContractRiskIndex({
+    classifications,
+    ruleHits,
+    entityConflicts,
+    totalRulesCount: rules.filter((x) => x.enabled).length,
+  });
+
+  return {
+    id: r.id,
+    title: r.title,
+    contract_type: r.contract_type,
+    raw_text: r.raw_text,
+    cleaned_text: r.cleaned_text,
+    clause_count: r.clause_count,
+    entity_count: r.entity_count,
+    high_risk_count: r.high_risk_count,
+    medium_risk_count: r.medium_risk_count,
+    report_count: r.report_count,
+    revision_count: r.revision_count,
+    has_report: r.report_count > 0,
+    risk_index: breakdown.score,
+    risk_level: breakdown.level,
+    created_at: r.created_at,
+    updated_at: r.updated_at,
+  };
+}
+
 export function listContracts(): ContractSummary[] {
   const db = getDb();
   const rules = listRiskRules();
   const rows = db
-    .prepare(
-      `SELECT c.id, c.title, c.contract_type, c.raw_text, c.cleaned_text, c.created_at, c.updated_at,
-              (SELECT COUNT(*) FROM contract_clauses cc WHERE cc.contract_id = c.id) AS clause_count,
-              (SELECT COUNT(*) FROM extracted_entities ee WHERE ee.contract_id = c.id) AS entity_count,
-              (SELECT COUNT(*) FROM risk_classifications rc WHERE rc.contract_id = c.id AND rc.risk_level = 'HIGH') AS high_risk_count,
-              (SELECT COUNT(*) FROM risk_classifications rc WHERE rc.contract_id = c.id AND rc.risk_level = 'MEDIUM') AS medium_risk_count,
-              (SELECT COUNT(*) FROM review_reports rr WHERE rr.contract_id = c.id) AS report_count,
-              (SELECT COUNT(*) FROM revised_contracts rv WHERE rv.contract_id = c.id) AS revision_count
-       FROM contracts c
-       ORDER BY c.id ASC`
-    )
-    .all() as Array<{
-    id: number;
-    title: string;
-    contract_type: string;
-    raw_text: string;
-    cleaned_text: string;
-    clause_count: number;
-    entity_count: number;
-    high_risk_count: number;
-    medium_risk_count: number;
-    report_count: number;
-    revision_count: number;
-    created_at: string;
-    updated_at: string;
-  }>;
+    .prepare(`${CONTRACT_SUMMARY_SELECT} ORDER BY c.id ASC`)
+    .all() as ContractSummaryDbRow[];
 
-  return rows.map((r) => {
-    const clauses = getClausesByContract(r.id);
-    const classifications = getClassificationsByContract(r.id);
-    const ruleHits = evaluateRiskRules(r.cleaned_text || r.raw_text, clauses, rules);
-    const breakdown = computeContractRiskIndex({
-      classifications,
-      ruleHits,
-      entityConflicts: [],
-      totalRulesCount: rules.filter((x) => x.enabled).length,
-    });
-
-    return {
-      id: r.id,
-      title: r.title,
-      contract_type: r.contract_type,
-      raw_text: r.raw_text,
-      cleaned_text: r.cleaned_text,
-      clause_count: r.clause_count,
-      entity_count: r.entity_count,
-      high_risk_count: r.high_risk_count,
-      medium_risk_count: r.medium_risk_count,
-      report_count: r.report_count,
-      revision_count: r.revision_count,
-      has_report: r.report_count > 0,
-      risk_index: breakdown.score,
-      risk_level: breakdown.level,
-      created_at: r.created_at,
-      updated_at: r.updated_at,
-    };
-  });
+  return rows.map((r) => buildContractSummaryRow(r, rules));
 }
 
 export function getContractById(id: number): ContractSummary | null {
-  const all = listContracts();
-  return all.find((c) => c.id === id) ?? null;
+  const db = getDb();
+  const row = db
+    .prepare(`${CONTRACT_SUMMARY_SELECT} WHERE c.id = ? LIMIT 1`)
+    .get(id) as ContractSummaryDbRow | undefined;
+  if (!row) return null;
+  const rules = listRiskRules();
+  return buildContractSummaryRow(row, rules);
 }
 
 export function getClausesByContract(contractId: number): ContractClause[] {

@@ -1,69 +1,70 @@
 ---
-name: "LexGuard Apple HIG Design System"
-version: "2.0.0"
-inspired_by: "Apple Human Interface Guidelines & Apple Web (google-labs-code/design.md)"
+name: "LexGuard Anthropic Editorial Design System"
+version: "3.0.0"
+inspired_by: "Anthropic Editorial & Warm Legal Stationery"
 tokens:
   colors:
-    canvas: "#F5F5F7"
-    sidebar: "#FBFBFD"
-    surface: "#FFFFFF"
-    surface_subtle: "#F5F5F7"
-    surface_track: "#E8E8ED"
-    ink_primary: "#1D1D1F"
-    ink_secondary: "#424245"
-    ink_muted: "#6E6E73"
-    ink_subtle: "#86868B"
-    border_hairline: "#E5E5EA"
-    border_strong: "#D2D2D7"
-    accent_blue: "#0071E3"
-    accent_blue_hover: "#005BB5"
-    accent_link: "#0066CC"
-    accent_soft: "#EBF5FF"
-    accent_border: "#B8DAFF"
-    semantic_high_text: "#D70015"
-    semantic_high_bg: "#FFF2F2"
-    semantic_high_border: "#FFCCC7"
-    semantic_high_bar: "#FF3B30"
-    semantic_medium_text: "#AD5B00"
-    semantic_medium_bg: "#FFF8EB"
-    semantic_medium_border: "#FFE0B2"
-    semantic_medium_bar: "#FF9500"
-    semantic_low_text: "#1D7A36"
-    semantic_low_bg: "#EEFBF0"
-    semantic_low_border: "#BFEAC7"
-    semantic_low_bar: "#34C759"
+    canvas: "#F5F4ED"
+    sidebar: "#F0EEE6"
+    surface: "#FAF9F5"
+    surface_card_white: "#FFFFFF"
+    surface_subtle: "#EFECE3"
+    surface_track: "#EAE6DA"
+    ink_primary: "#141413"
+    ink_secondary: "#3D3D3A"
+    ink_muted: "#5E5C55"
+    ink_subtle: "#87857D"
+    border_hairline: "#E5E2D7"
+    border_strong: "#D4D0C3"
+    accent_terracotta: "#C25E3C"
+    accent_terracotta_hover: "#AD4F30"
+    accent_soft: "#F6EAE3"
+    accent_border: "#E6C5B4"
+    semantic_high_text: "#B42318"
+    semantic_high_bg: "#FBF1F0"
+    semantic_high_border: "#ECC8C4"
+    semantic_high_bar: "#C0392B"
+    semantic_medium_text: "#9A5B13"
+    semantic_medium_bg: "#FDF6EA"
+    semantic_medium_border: "#EBD3A7"
+    semantic_medium_bar: "#C67D24"
+    semantic_low_text: "#2E6A46"
+    semantic_low_bg: "#EFF7F1"
+    semantic_low_border: "#C6E2CE"
+    semantic_low_bar: "#3B7A54"
   typography:
-    display_sans: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', 'PingFang SC', 'Noto Sans SC', sans-serif"
-    body_sans: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Plus Jakarta Sans', 'PingFang SC', 'Noto Sans SC', sans-serif"
-    data_mono: "'SF Mono', 'IBM Plex Mono', ui-monospace, monospace"
+    editorial_serif: "'Source Serif 4', 'Noto Serif SC', 'Songti SC', Georgia, serif"
+    body_sans: "'DM Sans', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif"
+    data_mono: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
     scale:
-      page_title: "1.5rem / 1.2 (600 tight -0.024em)"
-      section_title: "1.0625rem / 1.3 (600 tight -0.015em)"
+      hero_title: "2rem / 1.2 (500 tight -0.015em)"
+      page_title: "1.25rem / 1.3 (600 tight -0.015em)"
+      section_title: "1rem / 1.35 (600)"
       body: "0.875rem / 1.6 (400)"
-      legal_prose: "0.9375rem / 1.8 (400)"
+      legal_prose: "0.875rem / 1.85 (400)"
       metadata: "0.75rem / 1.45 (400-500)"
   radius:
-    panel: "18px"
-    inner: "12px"
-    control: "10px"
-    cta: "9999px"
+    panel: "12px"
+    control: "8px"
+    segment: "6px"
   elevation:
-    strategy: "single-level luminous white cards on #F5F5F7 studio canvas with 1px translucent hairline and translucent frosted header"
+    strategy: "flat warm-paper editorial cards (#FAF9F5 / #FFFFFF) on #F5F4ED parchment canvas separated by crisp 1px #E5E2D7 hairlines without heavy drop shadows"
 ---
 
-# DESIGN.md: LexGuard Apple HIG Style
+# DESIGN.md: LexGuard Anthropic Editorial Warm-Paper Style
 
 ## 1. Visual Philosophy
-LexGuard adopts Apple's studio minimalism and macOS workbench precision: crisp luminous white cards (`#FFFFFF`) resting cleanly on a soft neutral studio gray canvas (`#F5F5F7`), translucent frosted glass navigation chrome (`backdrop-blur-xl`), tight SF Pro inspired typography (`#1D1D1F`), and disciplined Apple System Blue (`#0071E3`) reserved strictly for interactive controls and primary calls to action.
+LexGuard uses a calm, high-trust editorial paper aesthetic tailored for sustained reading of Chinese legal contracts: a warm parchment canvas (`#F5F4ED`), elevated cream surfaces (`#FAF9F5`) and clean white reading panes (`#FFFFFF`), deep charcoal ink (`#141413`), and terracotta (`#C25E3C`) reserved strictly for primary actions, active states, and clickable statute citations.
 
 ## 2. Color Discipline (60-30-10)
-- **60% Studio Canvas**: `#F5F5F7` neutral background and `#FBFBFD` translucent navigation rail keep focus squarely on contract text and structured analysis.
-- **30% Luminous Surfaces & Inks**: `#FFFFFF` cards separated by subtle `#E5E5EA` hairlines, `#1D1D1F` headlines, `#424245` body prose, and `#6E6E73` metadata (WCAG AA compliant).
-- **10% Apple Action Blue**: `#0071E3` highlights primary CTA buttons, focus rings, sliders, and active sidebar indicators; `#0066CC` is used for inline statute links.
-- **Semantic System States**: Apple Red (`#D70015`), Orange (`#AD5B00`), and Green (`#1D7A36`) always paired with explicit Chinese text labels and icons.
+- **60% Warm Paper Canvas**: `#F5F4ED` global canvas and `#F0EEE6` subpage sidebar reduce glare during long contract reading sessions.
+- **30% Editorial Surfaces & Inks**: `#FAF9F5` card containers and `#FFFFFF` prose/table panels separated by 1px `#E5E2D7` borders; `#141413` primary headings, `#3D3D3A` legal body text, and `#5E5C55` muted metadata (WCAG AA compliant).
+- **10% Terracotta Accent**: `#C25E3C` (hover `#AD4F30`) marks primary CTAs, active tabs, and inline legal references; soft tint `#F6EAE3` with `#E6C5B4` border highlights selected presets.
+- **Semantic Risk States**: High (`#B42318`), Medium (`#9A5B13`), and Low (`#2E6A46`) risk indicators always pair color with explicit Chinese severity text.
 
-## 3. Typography & Spatial Rhythm
-- **Headlines**: Tight negative tracking (`-0.024em`), semibold (`600`), crisp balance (`text-wrap: balance`), prioritizing native SF Pro / PingFang SC with `Plus Jakarta Sans` + `Noto Sans SC` web fallback.
-- **Controls & Segmented Pickers**: macOS-style `#E8E8ED` segmented tracks with floating `#FFFFFF` active segments and soft elevation; primary CTAs use signature rounded-full buttons (`#0071E3`).
-- **Tabular Data**: All scores, latencies, probabilities, and offsets use `SF Mono` / `IBM Plex Mono` with `tabular-nums`.
-- **Zero Static Pills**: Static metadata (contract types, word counts, timestamps, status counts) renders as clean unboxed inline text separated by middots (`·`).
+## 3. Typography & Interaction Rules
+- **Editorial Headings**: `.font-editorial` uses `Source Serif 4` + `Noto Serif SC` with `-0.015em` tracking and `text-wrap: balance`.
+- **Legal Prose**: `.legal-prose` uses `DM Sans` + `PingFang SC` / `Noto Sans SC` at `1.85` line-height for effortless clause scanning.
+- **Tabular Data**: All risk scores, counts, and timestamps use `IBM Plex Mono` with `tabular-nums`.
+- **Zero Static Pills**: Non-interactive metadata renders as plain inline text separated by middots (`·`), reserving borders and fills strictly for interactive controls.
+- **Single-Entry & Safe Destructive Patterns**: Every page exposes a single clear contract upload entry, and all destructive operations use the unified editorial `ConfirmDialog` component instead of native browser alerts.

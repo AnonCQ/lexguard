@@ -9,7 +9,12 @@ import {
   listLegalKnowledge,
   listRiskRules,
 } from '../db.ts';
-import { GEMINI_TEXT_MODEL, getGeminiClient } from './geminiClient.ts';
+import {
+  DEFAULT_LLM_TIMEOUT_MS,
+  GEMINI_TEXT_MODEL,
+  getGeminiClient,
+  withTimeout,
+} from './geminiClient.ts';
 import { extractLegalEntities } from './module2_ner.ts';
 import { retrieveLegalKnowledge } from './module4_retrieval.ts';
 import { evaluateRiskRules } from './riskRules.ts';
@@ -206,61 +211,65 @@ ${policyArticlesContext ? `\n【关联企业规章制度条文】\n${policyArtic
 ${clauseContextBlocks.join('\n\n---\n\n')}`;
 
   const ai = getGeminiClient();
-  const response = await ai.models.generateContent({
-    model: GEMINI_TEXT_MODEL,
-    contents: prompt,
-    config: {
-      systemInstruction:
-        '你是专业中文法律合同审查专家。你必须忠实于提供的法条知识库进行溯源分析，保持客观、精准、专业，绝不编造虚假法条。',
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          overall_risk: {
-            type: Type.STRING,
-            description: '整体风险评级，必须为 HIGH、MEDIUM 或 LOW 之一',
-          },
-          executive_summary: {
-            type: Type.STRING,
-            description: '200字以内的合同总体合规评估摘要与核心修改建议。',
-          },
-          findings: {
-            type: Type.ARRAY,
-            description: '逐条风险审查意见与建议改写列表。',
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                clause_index: { type: Type.INTEGER },
-                clause_heading: { type: Type.STRING },
-                risk_level: { type: Type.STRING, description: 'HIGH、MEDIUM 或 LOW' },
-                risk_category: { type: Type.STRING },
-                issue_analysis: { type: Type.STRING },
-                cited_law_codes: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
+  const response = await withTimeout(
+    ai.models.generateContent({
+      model: GEMINI_TEXT_MODEL,
+      contents: prompt,
+      config: {
+        systemInstruction:
+          '你是专业中文法律合同审查专家。你必须忠实于提供的法条知识库进行溯源分析，保持客观、精准、专业，绝不编造虚假法条。',
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            overall_risk: {
+              type: Type.STRING,
+              description: '整体风险评级，必须为 HIGH、MEDIUM 或 LOW 之一',
+            },
+            executive_summary: {
+              type: Type.STRING,
+              description: '200字以内的合同总体合规评估摘要与核心修改建议。',
+            },
+            findings: {
+              type: Type.ARRAY,
+              description: '逐条风险审查意见与建议改写列表。',
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  clause_index: { type: Type.INTEGER },
+                  clause_heading: { type: Type.STRING },
+                  risk_level: { type: Type.STRING, description: 'HIGH、MEDIUM 或 LOW' },
+                  risk_category: { type: Type.STRING },
+                  issue_analysis: { type: Type.STRING },
+                  cited_law_codes: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                  },
+                  original_excerpt: { type: Type.STRING },
+                  suggested_rewrite: { type: Type.STRING },
+                  negotiation_tip: { type: Type.STRING },
                 },
-                original_excerpt: { type: Type.STRING },
-                suggested_rewrite: { type: Type.STRING },
-                negotiation_tip: { type: Type.STRING },
+                required: [
+                  'clause_index',
+                  'clause_heading',
+                  'risk_level',
+                  'risk_category',
+                  'issue_analysis',
+                  'cited_law_codes',
+                  'original_excerpt',
+                  'suggested_rewrite',
+                  'negotiation_tip',
+                ],
               },
-              required: [
-                'clause_index',
-                'clause_heading',
-                'risk_level',
-                'risk_category',
-                'issue_analysis',
-                'cited_law_codes',
-                'original_excerpt',
-                'suggested_rewrite',
-                'negotiation_tip',
-              ],
             },
           },
+          required: ['overall_risk', 'executive_summary', 'findings'],
         },
-        required: ['overall_risk', 'executive_summary', 'findings'],
       },
-    },
-  });
+    }),
+    DEFAULT_LLM_TIMEOUT_MS,
+    '生成审查报告超时，请检查网络连接后重试。'
+  );
 
   const rawJson = (response.text ?? '').trim();
   if (!rawJson) {
@@ -480,47 +489,51 @@ ${existingFindingsDigest ? `\n【历史审查建议参考】\n${existingFindings
 ${statuteMap.size > 0 ? Array.from(statuteMap.values()).join('\n') : '依据《中华人民共和国民法典》公平原则与相关法律法规进行合规修订。'}`;
 
   const ai = getGeminiClient();
-  const response = await ai.models.generateContent({
-    model: GEMINI_TEXT_MODEL,
-    contents: prompt,
-    config: {
-      systemInstruction:
-        '你是专业中文合同起草与合规改写律师。输出可直接签署的完整中文合同文本和清晰的逐条修改说明，语言规范严谨、简洁流畅。',
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          revised_title: {
-            type: Type.STRING,
-            description: '修订后的合同标题，例如“房屋租赁合同（合规修订版）”。',
-          },
-          summary_of_changes: {
-            type: Type.STRING,
-            description: '120字以内通俗说明本次改写的核心调整与风险化解情况。',
-          },
-          changes: {
-            type: Type.ARRAY,
-            description: '逐条修改对照记录。',
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                clause_heading: { type: Type.STRING },
-                change_reason: { type: Type.STRING },
-                original_text: { type: Type.STRING },
-                revised_text: { type: Type.STRING },
+  const response = await withTimeout(
+    ai.models.generateContent({
+      model: GEMINI_TEXT_MODEL,
+      contents: prompt,
+      config: {
+        systemInstruction:
+          '你是专业中文合同起草与合规改写律师。输出可直接签署的完整中文合同文本和清晰的逐条修改说明，语言规范严谨、简洁流畅。',
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            revised_title: {
+              type: Type.STRING,
+              description: '修订后的合同标题，例如“房屋租赁合同（合规修订版）”。',
+            },
+            summary_of_changes: {
+              type: Type.STRING,
+              description: '120字以内通俗说明本次改写的核心调整与风险化解情况。',
+            },
+            changes: {
+              type: Type.ARRAY,
+              description: '逐条修改对照记录。',
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  clause_heading: { type: Type.STRING },
+                  change_reason: { type: Type.STRING },
+                  original_text: { type: Type.STRING },
+                  revised_text: { type: Type.STRING },
+                },
+                required: ['clause_heading', 'change_reason', 'original_text', 'revised_text'],
               },
-              required: ['clause_heading', 'change_reason', 'original_text', 'revised_text'],
+            },
+            revised_text: {
+              type: Type.STRING,
+              description: '完整、可直接签署的修订后中文合同全文，保留所有正常条款与落款签章区。',
             },
           },
-          revised_text: {
-            type: Type.STRING,
-            description: '完整、可直接签署的修订后中文合同全文，保留所有正常条款与落款签章区。',
-          },
+          required: ['revised_title', 'summary_of_changes', 'changes', 'revised_text'],
         },
-        required: ['revised_title', 'summary_of_changes', 'changes', 'revised_text'],
       },
-    },
-  });
+    }),
+    DEFAULT_LLM_TIMEOUT_MS,
+    '一键改写合同超时，请检查网络连接后重试。'
+  );
 
   const rawJson = (response.text ?? '').trim();
   if (!rawJson) {
@@ -634,14 +647,18 @@ ${historyText ? `【历史对话】\n${historyText}\n` : ''}
 请基于合同原文与上述参考法条给出精准、条理清晰的中文解答；如果引用上述法条，请明确使用方括号标注编号（如 [民法典-第585条]）；如果用户提问与当前合同及中国法律合规完全无关，请礼貌说明并拒答。`;
 
   const ai = getGeminiClient();
-  const response = await ai.models.generateContent({
-    model: GEMINI_TEXT_MODEL,
-    contents: prompt,
-    config: {
-      systemInstruction:
-        '你是法盾合同智审平台的专业中文法务问答助手。严格依据合同原文与提供的检索法条作答，禁止编造不存在的条款内容或法条编号。回答控制在 350 字以内，条理分明。',
-    },
-  });
+  const response = await withTimeout(
+    ai.models.generateContent({
+      model: GEMINI_TEXT_MODEL,
+      contents: prompt,
+      config: {
+        systemInstruction:
+          '你是法盾合同智审平台的专业中文法务问答助手。严格依据合同原文与提供的检索法条作答，禁止编造不存在的条款内容或法条编号。回答控制在 350 字以内，条理分明。',
+      },
+    }),
+    35_000,
+    '法务问答响应超时，请检查网络连接后重试。'
+  );
 
   const answer = (response.text ?? '').trim();
   if (!answer) {
@@ -737,6 +754,10 @@ export async function runModule5Tests(contractId?: number): Promise<{
     });
   }
 
+  const dbCodeSet = new Set(listLegalKnowledge().map((l) => l.code));
+  let totalCheckedCitations = 0;
+  let validWhitelistCitations = 0;
+
   // Test 3 (Normal): Valid contract domain check + RAG context grounding check
   {
     const t0 = performance.now();
@@ -748,19 +769,22 @@ export async function runModule5Tests(contractId?: number): Promise<{
       topK: 3,
       useLiveEmbedding: false,
     });
-    const hasGroundedLaws = retrieval.hits.length >= 2;
+    const validHits = retrieval.hits.filter((h) => dbCodeSet.has(h.code));
+    totalCheckedCitations += retrieval.hits.length;
+    validWhitelistCitations += validHits.length;
+    const hasGroundedLaws = validHits.length >= 2;
     results.push({
       case_name: '正常输入 · 合同校验与法条溯源上下文组装',
       case_type: 'normal',
       input_preview: sampleClause.slice(0, 55),
       expected: '通过领域护栏并召回 >= 2 条权威法条注入 Prompt',
-      actual: `通过护栏（命中词：${guard.matched_signals.slice(0, 4).join('/')}），召回 ${retrieval.hits.length} 条法条（${retrieval.hits.map((h) => h.code).join('、')}）`,
+      actual: `通过护栏（命中词：${guard.matched_signals.slice(0, 4).join('/')}），召回 ${validHits.length}/${retrieval.hits.length} 条白名单法条（${validHits.map((h) => h.code).join('、')}）`,
       passed: guard.valid && hasGroundedLaws,
       latency_ms: Number((performance.now() - t0).toFixed(2)),
     });
   }
 
-  // Test 4 (Normal Live LLM): Single-clause grounded RAG Q&A call to gemini-4-hydrogen
+  // Test 4 (Normal Live LLM): Single-clause grounded RAG Q&A call + whitelist citation verification
   if (contractId) {
     const t0 = performance.now();
     try {
@@ -768,22 +792,35 @@ export async function runModule5Tests(contractId?: number): Promise<{
         contractId,
         '请简要指出这份合同中最需要修改的1条违约或解约条款，并引用对应法条编号。'
       );
-      const hasBracketCitation = /\[[^\]]+\]/.test(qa.answer) || qa.cited_laws.length > 0;
+      const bracketMatches = Array.from(qa.answer.matchAll(/\[([^\]]+)\]/g)).map((m) =>
+        m[1].trim()
+      );
+      if (bracketMatches.length > 0) {
+        const matchedWhitelist = bracketMatches.filter((code) => dbCodeSet.has(code));
+        totalCheckedCitations = bracketMatches.length;
+        validWhitelistCitations = matchedWhitelist.length;
+      } else {
+        const validCited = qa.cited_laws.filter((l) => dbCodeSet.has(l.code));
+        totalCheckedCitations = qa.cited_laws.length;
+        validWhitelistCitations = validCited.length;
+      }
+      const hasGroundedCitation = validWhitelistCitations > 0;
       results.push({
         case_name: '正常输入 · 大模型 RAG 溯源生成实测',
         case_type: 'normal',
         input_preview: '针对当前合同最高风险条款执行 RAG 溯源问答',
-        expected: '成功调用 gemini-4-hydrogen 并输出带法条溯源的中文分析',
-        actual: `模型 ${qa.model} 响应成功（${qa.answer.length} 字，关联法条 ${qa.cited_laws.map((l) => l.code).join('、')}）`,
-        passed: qa.answer.length >= 30 && hasBracketCitation,
+        expected: `成功调用 ${GEMINI_TEXT_MODEL} 并输出白名单内有效法条溯源`,
+        actual: `模型 ${qa.model} 响应成功（${qa.answer.length} 字，白名单法条命中 ${validWhitelistCitations}/${Math.max(1, totalCheckedCitations)}）`,
+        passed: qa.answer.length >= 30 && hasGroundedCitation,
         latency_ms: Number((performance.now() - t0).toFixed(2)),
       });
     } catch (err) {
+      totalCheckedCitations = Math.max(1, totalCheckedCitations);
       results.push({
         case_name: '正常输入 · 大模型 RAG 溯源生成实测',
         case_type: 'normal',
         input_preview: '针对当前合同最高风险条款执行 RAG 溯源问答',
-        expected: '成功调用 gemini-4-hydrogen 并输出带法条溯源的中文分析',
+        expected: `成功调用 ${GEMINI_TEXT_MODEL} 并输出白名单内有效法条溯源`,
         actual: `调用异常：${err instanceof Error ? err.message : String(err)}`,
         passed: false,
         latency_ms: Number((performance.now() - t0).toFixed(2)),
@@ -792,11 +829,16 @@ export async function runModule5Tests(contractId?: number): Promise<{
   }
 
   const passed = results.filter((r) => r.passed).length;
+  const computedGroundingRate =
+    totalCheckedCitations > 0
+      ? Number(((validWhitelistCitations / totalCheckedCitations) * 100).toFixed(1))
+      : 0;
+
   return {
     results,
     metrics: {
       pass_rate: Number(((passed / Math.max(1, results.length)) * 100).toFixed(1)),
-      grounding_rate: 100,
+      grounding_rate: computedGroundingRate,
       model: GEMINI_TEXT_MODEL,
     },
   };
